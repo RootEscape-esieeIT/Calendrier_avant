@@ -5,6 +5,8 @@
    ========================================================= */
 'use strict';
 const crypto = require('crypto');
+// Les règles des mini-jeux « à tester » : le même fichier que celui du navigateur
+const L = require('../public/js/logique-jeux');
 
 function normaliser(texte) {
   return String(texte)
@@ -20,62 +22,48 @@ const estObjet = (r) => r !== null && typeof r === 'object' && !Array.isArray(r)
 /* ---------- Messages, en français et en anglais ---------- */
 const M = {
   fr: {
-    tropEchanges: '⛽ Trop d\'échanges : recommence !',
+    pasRange: '🛷 Le traîneau penche : les paquets ne sont pas encore rangés du plus léger au plus lourd. Pèse les voisins dont tu n\'es pas sûr !',
     trajet: (t) => `🦌 Arrivé en <b>${t} minutes</b>… Le Père Noël a calculé qu'il existe un trajet plus rapide. Recommence !`,
-    message14: 'LES RENNES DÉCOLLENT À MINUIT',
-    paquets: '📭 Le message reconstitué ne veut rien dire… Vérifie l\'ordre des numéros, méfie-toi des doublons… et compare la taille annoncée de chaque paquet à ce qu\'il contient vraiment !',
-    codesManquants: 'Choisis un code pour chaque situation.',
-    codes: (b, n) => `🔥 Le serveur affiche : <b>${b} / ${n}</b> bonnes réponses. Encore un effort !`,
-    explications: [
-      'Ligne 1 : la liste contient bien les 5 poids. Rien à signaler.',
-      'Ligne 2 : la liste a 5 cases, numérotées de 0 à 4 : la boucle les parcourt toutes. Correct !',
-      null,
-      'Ligne 4 : on ajoute le poids de la case i au total. C\'est bien ce qu\'il faut faire… encore faut-il que le total ne soit pas effacé entre deux tours.',
-      'Ligne 5 : « plus de 20 kg » s\'écrit bien « > 20 ». Correct.',
-      'Ligne 6 : le message d\'alerte, seulement si c\'est trop lourd. Rien à redire.',
-      'Ligne 7 : « sinon », c\'est-à-dire quand le traîneau n\'est pas trop lourd. Correct.',
-      'Ligne 8 : on affiche le total. C\'est bien lui qu\'on veut voir.',
-    ],
+    message14: 'DÉCOLLAGE À MINUIT',
+    paquets: '📭 Le Pôle Sud n\'arrive pas à ouvrir le message : les paquets ne sont pas dans l\'ordre. Convertis chaque numéro binaire (4 · 2 · 1) et clique sur les paquets dans l\'ordre : 1, 2, 3…',
+    debogage: (s) => `🤖 Le robot affiche <b>${s}</b> au lieu de 15… Regarde le tableau : que devient total à chaque tour ?`,
+    debogageErreur: '💥 Le robot s\'arrête net : une ligne utilise une boîte qui n\'existe pas encore. Regarde le tableau !',
     mdpFaible: "💥 Ce mot de passe ne résisterait pas à l'ordinateur de glace.",
-    pieges: [
-      'Regarde bien : <code>pere-noeI</code> s\'écrit avec un <b>i majuscule</b> à la place du <b>L minuscule</b> ! C\'est un faux site au nom presque identique. Et l\'urgence (« dans 1 heure ») sert à t\'empêcher de réfléchir.',
-      'Le vrai propriétaire d\'une adresse, c\'est la <b>fin du nom</b>, juste avant le premier « / » : ici, c\'est <code>verif-compte.com</code> ! Le début <code>pere-noel.noel</code> n\'est qu\'un déguisement.',
-      null,
-      'Un message calme et poli… mais regarde l\'adresse : <code>pere-noel-noel.com</code>, avec un <b>tiret</b> à la place du point ! C\'est un tout autre site, qui imite le vrai. Un faux message n\'est pas forcément urgent, ni plein de fautes.',
-      'Trop beau pour être vrai ! L\'expéditeur utilise une messagerie gratuite, le lien mène à <code>pere-noel-cadeaux.com</code> (pas le vrai site), sans le « s » de https… et on te demande ta carte bancaire.',
-    ],
-    piege: '🎣 Raté, c\'était un faux ! Lis l\'explication sur le message, puis continue ton enquête.',
+    innocent: '🔍 Ce morceau n\'a rien de suspect ! Relis le nom du site en partant de la fin : le vrai site du Père Noël est pere-noel.noel.',
     vide: 'Écris une réponse avant de valider.',
     numero: (max) => `Choisis un numéro entre 1 et ${max.toLocaleString('fr-FR')}.`,
+    circuit: (n) => `🔔 Ton alarme ne réagit comme la règle que dans <b>${n} situations sur 16</b>. Regarde les lignes en rouge du tableau : qu'attendait la règle ?`,
+    robotErreur: '🤖 Le robot ne comprend pas ton programme. Relance-le pour voir quelle ligne pose problème.',
+    robotLong: (n, max) => `🤖 Ton programme fait ${n} lignes : la mémoire gelée du robot n'en accepte que ${max}.`,
+    robotRate: '🤖 Le robot ne ramasse pas tous les cadeaux, ou ne finit pas sur le traîneau.',
+    crepes: '🥞 Les invités ne lisent pas le bon mot… Recommence !',
+    motifLong: 'Écris un motif (80 caractères au maximum).',
+    motifInvalide: "⚠️ Ce motif n'est pas une expression régulière valide.",
+    tri: (b, n) => `📦 Le robot a bien trié <b>${b} étiquettes sur ${n}</b>. Regarde celles qui sont en rouge !`,
+    neuroneExemples: (n) => `🤖 Ton robot se trompe encore sur ${n} exemple(s). Règle-le pour qu'il ait tout juste avant de le tester.`,
+    neuroneNouveaux: (n) => `🤖 Ton robot ne se trompe sur aucun exemple… mais il se trompe sur <b>${n} nouveau(x) jouet(s)</b> ! Il a appris par cœur au lieu de comprendre ce que les rennes aiment. Un des critères ne compte peut-être pas du tout…`,
   },
   en: {
-    tropEchanges: '⛽ Too many swaps: start again!',
+    pasRange: "🛷 The sleigh is tilting: the parcels aren't sorted from lightest to heaviest yet. Weigh the neighbors you're not sure about!",
     trajet: (t) => `🦌 You arrived in <b>${t} minutes</b>… Santa worked out that there's a faster route. Try again!`,
-    message14: 'THE REINDEER TAKE OFF AT MIDNIGHT',
-    paquets: "📭 The rebuilt message doesn't make sense… Check the order of the numbers, watch out for duplicates… and compare each packet's announced size with what it really contains!",
-    codesManquants: 'Pick a code for each situation.',
-    codes: (b, n) => `🔥 The server says: <b>${b} / ${n}</b> correct answers. Keep going!`,
-    explications: [
-      'Line 1: the list does contain the 5 weights. Nothing wrong here.',
-      'Line 2: the list has 5 boxes, numbered 0 to 4: the loop goes through all of them. Correct!',
-      null,
-      'Line 4: we add the weight in box i to the total. That\'s exactly what we need… as long as the total isn\'t wiped out between two rounds.',
-      'Line 5: “more than 20 kg” is indeed written “> 20”. Correct.',
-      'Line 6: the warning message, only if it\'s too heavy. Nothing to say.',
-      'Line 7: “else”, meaning when the sleigh isn\'t too heavy. Correct.',
-      'Line 8: we display the total. That\'s what we want to see.',
-    ],
+    message14: 'SLEIGH AT MIDNIGHT',
+    paquets: "📭 The South Pole can't open the message: the packets aren't in order. Convert each binary number (4 · 2 · 1) and click the packets in order: 1, 2, 3…",
+    debogage: (s) => `🤖 The robot displays <b>${s}</b> instead of 15… Look at the table: what happens to total in each round?`,
+    debogageErreur: "💥 The robot stops dead: a line uses a box that doesn't exist yet. Look at the table!",
     mdpFaible: "💥 This password wouldn't stand up to the ice computer.",
-    pieges: [
-      'Look closely: <code>santa-cIaus</code> is written with a <b>capital i</b> instead of a <b>lowercase L</b>! It\'s a fake website with an almost identical name. And the urgency (“in 1 hour”) is there to stop you from thinking.',
-      'A web address\'s real owner is the <b>end of the name</b>, just before the first “/”: here it\'s <code>account-check.com</code>! The beginning, <code>santa-claus.xmas</code>, is just a disguise.',
-      null,
-      'A calm, polite message… but look at the address: <code>santa-claus-xmas.com</code>, with a <b>hyphen</b> instead of the dot! It\'s a completely different website imitating the real one. A fake message isn\'t necessarily urgent, or full of mistakes.',
-      'Too good to be true! The sender uses a free email service, the link leads to <code>santa-gifts.com</code> (not the real website), without the “s” of https… and you\'re asked for your credit card.',
-    ],
-    piege: '🎣 Wrong, that was a fake! Read the explanation on the message, then keep investigating.',
+    innocent: "🔍 This piece has nothing suspicious about it! Read the website name again, starting from the end: Santa's real website is santa-claus.xmas.",
     vide: 'Type an answer before checking.',
     numero: (max) => `Pick a number between 1 and ${max.toLocaleString('en-US')}.`,
+    circuit: (n) => `🔔 Your alarm only follows the rule in <b>${n} situations out of 16</b>. Look at the red rows in the table: what did the rule expect?`,
+    robotErreur: "🤖 The robot doesn't understand your program. Run it again to see which line is the problem.",
+    robotLong: (n, max) => `🤖 Your program has ${n} lines: the robot's frozen memory only accepts ${max}.`,
+    robotRate: "🤖 The robot doesn't pick up all the presents, or doesn't end on the sleigh.",
+    crepes: "🥞 The guests aren't reading the right word… Start again!",
+    motifLong: 'Type a pattern (80 characters at most).',
+    motifInvalide: "⚠️ This pattern isn't a valid regular expression.",
+    tri: (b, n) => `📦 The robot sorted <b>${b} labels out of ${n}</b> correctly. Look at the red ones!`,
+    neuroneExemples: (n) => `🤖 Your robot is still wrong about ${n} example(s). Adjust it until it gets everything right before testing it.`,
+    neuroneNouveaux: (n) => `🤖 Your robot doesn't get a single example wrong… but it's wrong about <b>${n} new toy(s)</b>! It learned by heart instead of understanding what the reindeer like. Maybe one of the criteria doesn't matter at all…`,
   },
 };
 
@@ -96,31 +84,61 @@ function plusCourt(aretes, depart, arrivee) {
 }
 
 const MINI_JEUX = {
-  // Guirlande binaire : les ampoules allumées doivent valoir 41
-  // (17 bonshommes de neige, gravés en binaire sur la porte, + les 24 cases du calendrier).
+  // Guirlande binaire : les ampoules allumées doivent valoir 25 (le jour de Noël).
   1(r) {
     if (!estObjet(r) || !Array.isArray(r.bits) || r.bits.length !== 8) return { ok: false };
-    return { ok: r.bits.reduce((s, b, i) => s + (b === true ? 128 >> i : 0), 0) === 41 };
+    return { ok: r.bits.reduce((s, b, i) => s + (b === true ? 128 >> i : 0), 0) === 25 };
   },
 
-  // Circuit logique (le même que dans public/js/widgets.js) : seule A=0 B=0 C=1 D=0 E=1 allume l'étoile.
-  5(r) {
-    if (!estObjet(r)) return { ok: false };
-    const { A, B, C, D, E } = r;
-    if (![A, B, C, D, E].every(v => typeof v === 'boolean')) return { ok: false };
-    return { ok: !(A && B) && (A || C) && !D && (B !== C) && ((C && D) || E) && !(E && A) };
+  // Alarme anti-Kère : le circuit doit réagir comme la règle dans les 16 situations.
+  5(r, J, m) {
+    const p = estObjet(r) ? r.portes : null;
+    if (!L.circuitValide(p)) return { ok: false };
+    const n = L.testerCircuit(p, J.widget.params[0].attendu);
+    return n === 16 ? { ok: true } : { ok: false, message: m.circuit(n) };
   },
 
-  // Tri : on rejoue les échanges sur le serveur.
+  // Robot-lutin : on relit le programme et on le rejoue sur la banquise.
+  9(r, J, m) {
+    const src = estObjet(r) ? r.programme : null;
+    if (typeof src !== 'string' || src.length > 1000) return { ok: false };
+    const cfg = J.widget.params[0];
+    const a = L.analyserProgramme(src);
+    if (a.erreur) return { ok: false, message: m.robotErreur };
+    if (a.lignes > cfg.maxLignes) return { ok: false, message: m.robotLong(a.lignes, cfg.maxLignes) };
+    return L.executerProgramme(a.prog, cfg.grille).ok ? { ok: true } : { ok: false, message: m.robotRate };
+  },
+
+  // Crêpes : on rejoue les gestes (assiette = pile, passe-plat = file).
+  11(r, J, m) {
+    const ops = estObjet(r) ? r.ops : null;
+    if (typeof ops !== 'string' || ops.length > 40 || !/^[PFpf]*$/.test(ops)) return { ok: false };
+    const cfg = J.widget.params[0];
+    const x = L.simulerCrepes(cfg.arrivee, ops);
+    return !x.erreur && x.servi === cfg.mot ? { ok: true } : { ok: false, message: m.crepes };
+  },
+
+  // Trieuse : le motif doit accepter toutes les vraies étiquettes et refuser toutes les fausses.
+  // (Les étiquettes font 12 caractères au plus : même un motif mal écrit reste rapide à tester.)
+  15(r, J, m) {
+    const motif = estObjet(r) ? r.motif : null;
+    if (typeof motif !== 'string' || !motif || motif.length > 80) return { ok: false, message: m.motifLong };
+    let re;
+    try { re = new RegExp(motif); } catch (e) { return { ok: false, message: m.motifInvalide }; }
+    const { garder, jeter } = J.widget.params[0];
+    const bons = garder.filter(x => re.test(x)).length + jeter.filter(x => !re.test(x)).length;
+    const total = garder.length + jeter.length;
+    return bons === total ? { ok: true } : { ok: false, message: m.tri(bons, total) };
+  },
+
+  // Tri à la balance : l'ordre chargé dans le traîneau doit aller du plus léger au plus lourd.
+  // (r.ordre : les numéros des paquets, dans l'ordre de la rangée)
   6(r, J, m) {
-    const [objets, max] = J.widget.params;
-    if (!estObjet(r) || !Array.isArray(r.echanges) || r.echanges.length > max) return { ok: false, message: m.tropEchanges };
-    const poids = objets.map(o => o.poids);
-    for (const i of r.echanges) {
-      if (!Number.isInteger(i) || i < 0 || i >= poids.length - 1) return { ok: false };
-      [poids[i], poids[i + 1]] = [poids[i + 1], poids[i]];
-    }
-    return { ok: poids.every((p, k) => k === 0 || poids[k - 1] <= p) };
+    const [objets] = J.widget.params;
+    const o = estObjet(r) ? r.ordre : null;
+    if (!Array.isArray(o) || o.length !== objets.length || new Set(o).size !== o.length || !o.every(i => Number.isInteger(i) && objets[i])) return { ok: false };
+    const poids = o.map(i => objets[i].poids);
+    return poids.every((p, k) => k === 0 || poids[k - 1] <= p) ? { ok: true } : { ok: false, message: m.pasRange };
   },
 
   // Plus court chemin : le trajet doit exister et durer le minimum possible (calculé par Dijkstra).
@@ -147,41 +165,44 @@ const MINI_JEUX = {
     return { ok: false, message: m.paquets };
   },
 
-  // Codes HTTP.
-  15(r, J, m) {
-    const attendu = [201, 301, 302, 401, 403, 404, 429, 500, 503];
-    const c = estObjet(r) ? r.codes : null;
-    if (!Array.isArray(c) || c.length !== attendu.length) return { ok: false, message: m.codesManquants };
-    const bons = c.filter((x, i) => Number(x) === attendu[i]).length;
-    if (bons === attendu.length) return { ok: true };
-    return { ok: false, message: m.codes(bons, attendu.length) };
-  },
-
-  // Débogage : la ligne 3 (indice 2) contient le bug (le total remis à zéro à chaque tour).
+  // Débogage : on rejoue le programme corrigé ; il doit afficher le vrai total (15 kg).
   18(r, J, m) {
-    const i = estObjet(r) ? r.ligne : -1;
-    if (i === 2) return { ok: true };
-    if (m.explications[i]) return { ok: false, type: 'info', message: '✅ ' + m.explications[i] };
-    return { ok: false };
+    const cfg = J.widget.params[0];
+    const x = L.executerDebogage(estObjet(r) ? r.ordre : null, cfg.poids);
+    if (x.erreur === 'invalide') return { ok: false };
+    if (x.erreur) return { ok: false, message: m.debogageErreur };
+    const attendu = cfg.poids.reduce((a, p) => a + p, 0);
+    return x.sortie === attendu ? { ok: true } : { ok: false, message: m.debogage(x.sortie > 20 ? cfg.trop : x.sortie) };
   },
 
-  // Mot de passe : le navigateur n'envoie QUE des mesures (jamais le mot de passe lui-même).
-  19(r, J, m) {
-    if (!estObjet(r)) return { ok: false };
-    const L = Number(r.longueur), A = Number(r.alphabet), U = Number(r.uniques);
-    if (!(L > 0 && L <= 200 && A > 0 && A <= 95 && U >= 5 && U <= L) || r.courant !== false) return { ok: false, message: m.mdpFaible };
-    // (la vitesse de l'ordinateur de glace et la durée à tenir viennent du jour : W.motDePasse(vitesse, ansMin, …))
-    const [vitesse, ansMin] = J.widget.params;
-    const log10Annees = L * Math.log10(A) - Math.log10(vitesse) - Math.log10(31557600);
-    return { ok: log10Annees >= Math.log10(ansMin) };
-  },
-
-  // Hameçonnage : seul le 3e message (indice 2, l'alerte de connexion) est authentique.
+  // Hameçonnage, en détective : chaque faux message (ceux qui ont des « suspects ») doit être démasqué par
+  // un morceau de son lien qui le trahit. Un morceau innocent accusé ({ choix, morceau }) est une erreur.
   21(r, J, m) {
-    const i = estObjet(r) ? r.choix : -1;
-    if (i === 2) return { ok: true };
-    if (m.pieges[i]) return { ok: false, piege: m.pieges[i], message: m.piege };
-    return { ok: false };
+    const messages = J.widget.params[0];
+    if (!estObjet(r)) return { ok: false };
+    if (estObjet(r.demasques)) {
+      const ok = messages.every((x, i) => !x.suspects || (typeof r.demasques[i] === 'string' && x.suspects.includes(r.demasques[i])));
+      return ok ? { ok: true } : { ok: false };
+    }
+    return { ok: false, message: m.innocent };
+  },
+
+  // Neurone : tout juste sur les exemples… ET sur les nouveaux jouets (la vérité reste sur le serveur).
+  23(r, J, m) {
+    if (!estObjet(r) || !estObjet(r.poids)) return { ok: false };
+    const cfg = J.widget.params[0];
+    const poids = {};
+    for (const c of cfg.criteres) {
+      const v = r.poids[c.k];
+      if (!Number.isInteger(v) || v < -3 || v > 3) return { ok: false };
+      poids[c.k] = v;
+    }
+    const seuil = r.seuil;
+    if (!Number.isInteger(seuil) || seuil < -3 || seuil > 6) return { ok: false };
+    const fautesExemples = cfg.exemples.filter(x => L.predire(poids, seuil, x.v).aime !== x.aime).length;
+    if (fautesExemples) return { ok: false, message: m.neuroneExemples(fautesExemples) };
+    const fautes = cfg.nouveaux.filter((x, i) => L.predire(poids, seuil, x.v).aime !== J.verite[i]).length;
+    return fautes ? { ok: false, message: m.neuroneNouveaux(fautes) } : { ok: true };
   },
 };
 
@@ -194,7 +215,8 @@ function verifier(n, reponse, J, langue = 'fr') {
 }
 
 /* ---------- Jour 7 : la maison mystère est tirée par le serveur ---------- */
-const MAISONS = 1000000, ESSAIS = 20; // (les mêmes que W.dichotomie dans serveur/jours.js)
+// 7 essais : juste ce qu'il faut en visant toujours le milieu (10 jusqu'au 2026-11-28 : on gagnait en jouant au hasard)
+const MAISONS = 100, ESSAIS = 7; // (les mêmes que W.dichotomie dans serveur/jours.js)
 const parties = new Map();
 setInterval(() => {
   const limite = Date.now() - 2 * 3600 * 1000;

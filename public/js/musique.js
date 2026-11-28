@@ -47,14 +47,15 @@
   let actif = true;     // la musique n'est pas coupée
   let reglage = 0.7;    // le curseur « Musique » du panneau 🔊 (0 à 1)
   let attenue = false;  // une voix parle par-dessus
-  let voulue = null;    // { nom, volume } : le morceau qui devrait jouer
+  let sourdine = false; // un mini-jeu a besoin du silence (on écoute les bips du Morse)
+  let voulue = null;   // { nom, volume } : le morceau qui devrait jouer
   let bloque = false;   // le navigateur a refusé de lancer un morceau : on réessaie au prochain clic
   const lecteurs = {};
   const arrets = {};    // minuteurs qui mettent en pause un morceau une fois son fondu terminé
 
   const nomVoulu = () => (actif && reglage > 0 && !document.hidden && voulue ? voulue.nom : null);
   // Le curseur suit l'oreille plutôt qu'une règle droite : la moitié du curseur ≈ -12 dB
-  const gainMaitre = () => reglage * reglage * (attenue ? ATTENUATION : 1);
+  const gainMaitre = () => (sourdine ? 0 : reglage * reglage * (attenue ? ATTENUATION : 1));
 
   // Fait glisser un volume vers une valeur, en partant de là où il en est. On suit soi-même
   // les fondus en cours : une rampe Web Audio part du dernier évènement programmé (pas de
@@ -277,8 +278,6 @@
     // Vrai si un morceau lancé maintenant s'entendrait (sinon, on garde les bruitages à la place).
     audible: () => !!ctx && actif && reglage > 0,
     figer,
-    // Les 30 dernières secondes du compte à rebours : le tic-tac accélère (true), puis revient (false).
-    presser(oui) { const L = lecteurs.tictac; if (L && L.vitesse) L.vitesse(oui ? 1.3 : 1); },
     activer(oui) {
       if (actif === !!oui) return;
       actif = !!oui;
@@ -297,10 +296,17 @@
       attenue = !!oui;
       if (ctx) glisser(maitre.gain, gainMaitre(), oui ? 0.5 : 1.6);
     },
+    // Coupe la musique le temps d'écouter quelque chose (true), puis la fait revenir (false).
+    // Le morceau continue de tourner en silence : il reprend là où il en est.
+    sourdine(oui) {
+      if (sourdine === !!oui) return;
+      sourdine = !!oui;
+      if (ctx) glisser(maitre.gain, gainMaitre(), oui ? 0.25 : 1.2);
+    },
     // Pour les tests et le débogage (dans la console : MUSIQUE.etat()). « niveau » : le volume
     // qui sort vraiment, en dB (-180 = silence).
     etat() {
-      const e = { contexte: ctx ? ctx.state : 'aucun', voulue: voulue && voulue.nom, actif, reglage, attenue, bloque, niveau: null, lecteurs: {} };
+      const e = { contexte: ctx ? ctx.state : 'aucun', voulue: voulue && voulue.nom, actif, reglage, attenue, sourdine, bloque, niveau: null, lecteurs: {} };
       if (!ctx) return e;
       if (!analyseur) { analyseur = ctx.createAnalyser(); analyseur.fftSize = 4096; maitre.connect(analyseur); }
       const d = new Float32Array(analyseur.fftSize);

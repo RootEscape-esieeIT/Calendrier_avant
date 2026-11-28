@@ -10,6 +10,9 @@
      api.message(html)      → afficher un message
      api.champ              → le champ de réponse (s'il existe)
      api.fragments()        → les fragments récupérés (jour 24)
+     api.prenom()           → le prénom du joueur (jour 24)
+   Les mini-jeux « à tester » (terminal, circuit, robot…) sont
+   dans widgets-dur.js.
    ========================================================= */
 (function (global) {
   'use strict';
@@ -44,7 +47,10 @@
 
   const W = {};
 
-  /* ---------- Jour 1 : la guirlande binaire ---------- */
+  /* ---------- Jour 1 : la guirlande binaire ----------
+     La guirlande montre seulement les 0 et les 1, pas leur total : c'est au joueur de faire l'addition
+     (sinon on clique au hasard jusqu'à voir le bon nombre, sans rien comprendre : retour de
+     l'utilisateur, 2026-11-28). Le total n'est donné qu'après un essai raté, pour apprendre de l'erreur. */
   W.ampoules = () => (zone, api) => {
     const valeurs = [128, 64, 32, 16, 8, 4, 2, 1];
     const etats = valeurs.map(() => false);
@@ -62,10 +68,7 @@
       guirlande.append(b);
     });
     function maj() {
-      const allumees = valeurs.filter((v, i) => etats[i]);
-      const total = allumees.reduce((a, v) => a + v, 0);
-      affichage.innerHTML = t("Ce que voit l'ordinateur :") + ' <code>' + etats.map(e => (e ? '1' : '0')).join(' ') + '</code>' +
-        ' <span class="total-binaire">= ' + (allumees.length > 1 ? allumees.join(' + ') + ' = ' : '') + '<b>' + total + '</b></span>';
+      affichage.innerHTML = t("Ce que voit l'ordinateur :") + ' <code>' + etats.map(e => (e ? '1' : '0')).join(' ') + '</code>';
     }
     maj();
     const bouton = h('button', { type: 'button', class: 'btn btn-principal' }, t("🔓 Essayer d'ouvrir la porte"));
@@ -78,10 +81,16 @@
   };
 
   /* ---------- Jour 3 : la roue de César (ou deux roues, quand la Kère alterne deux clés) ----------
-     Avec deux clés : la 1re lettre est décalée avec la roue dorée, la 2e avec la roue argentée, la 3e
+     Une clé : une vraie roue de chiffrement. La lettre RESTE chiffrée (sinon il suffit de tourner la
+     molette au hasard jusqu'à ce que le texte devienne lisible, sans réfléchir : retour de l'utilisateur,
+     2026-11-28). La roue montre seulement, sous chaque lettre chiffrée, sa lettre d'origine : on la règle
+     grâce au mot connu (CHER), puis on déchiffre soi-même le mot souligné, entre [crochets] dans le texte.
+     Toucher une lettre du parchemin (ou une colonne de la roue) l'allume des deux côtés.
+     Deux clés : la 1re lettre est décalée avec la roue dorée, la 2e avec la roue argentée, la 3e
      de nouveau avec la dorée… (on ne compte que les lettres). */
   W.cesar = (texte, nbCles = 1) => (zone) => {
     const deux = nbCles === 2;
+    if (!deux) return roueCesar(texte, zone);
     const roue = (nom) => ({ curseur: h('input', { type: 'range', min: '0', max: '25', value: '0', class: 'curseur', 'aria-label': nom }), valeur: h('b', { class: 'valeur-curseur' }, '0') });
     const roues = deux ? [roue(t('Roue dorée')), roue(t('Roue argentée'))] : [roue(t('Décalage'))];
     const sortie = h('pre', { class: 'parchemin' + (deux ? ' deux-cles' : '') });
@@ -107,7 +116,58 @@
     zone.append(...roues.map((r, i) => h('div', { class: 'reglage' + (deux ? (i ? ' argent' : ' or') : '') }, h('label', {}, titres[i] + ' ', r.valeur), r.curseur)), table, sortie);
   };
 
-  /* ---------- Jour 4 : la machine à peindre (la boule d'essai prend la couleur du code tapé) ---------- */
+  // La roue à une clé : la lettre reste chiffrée, la roue sert de table de correspondance
+  function roueCesar(texte, zone) {
+    const lettres = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+    const reculer = (c, k) => String.fromCharCode((c.charCodeAt(0) - 65 - k + 26) % 26 + 65);
+    const curseur = h('input', { type: 'range', min: '0', max: '25', value: '0', class: 'curseur', 'aria-label': t('Décalage') });
+    const valeur = h('b', { class: 'valeur-curseur' }, '0');
+    let choisie = null; // la lettre chiffrée touchée
+
+    // Le parchemin : chaque lettre peut se toucher ; le mot entre [crochets] est souligné
+    const sortie = h('pre', { class: 'parchemin parchemin-roue' });
+    sortie.innerHTML = texte.split(/(\[[^\]]*\])/).map(morceau => {
+      const souligne = /^\[.*\]$/.test(morceau);
+      const html = (souligne ? morceau.slice(1, -1) : morceau).replace(/[A-Z]|[^A-Z]+/g, m =>
+        (/^[A-Z]$/.test(m) ? `<span class="lc" data-l="${m}">${m}</span>` : echapper(m)));
+      return souligne ? `<span class="mot-souligne">${html}</span>` : html;
+    }).join('');
+
+    // La roue : une colonne par lettre chiffrée, avec dessous la lettre d'origine qui s'y cache.
+    // Les colonnes passent à la ligne sur un petit écran (le K ne doit jamais être caché hors de l'écran).
+    const bas = lettres.map(() => h('span', { class: 'bas' }));
+    const colonnes = lettres.map((l, i) => h('span', { class: 'col-roue', 'data-l': l }, h('span', { class: 'haut' }, l), bas[i]));
+    const table = h('div', { class: 'alphabet-roue' },
+      h('span', { class: 'col-etiquettes' }, h('span', {}, t('Lettre chiffrée')), h('span', {}, t("Lettre d'origine"))), colonnes);
+    const lecture = h('p', { class: 'lecture-roue', 'aria-live': 'polite' });
+
+    function maj() {
+      const k = +curseur.value;
+      valeur.textContent = k;
+      bas.forEach((c, i) => { c.textContent = reculer(lettres[i], k); });
+      colonnes.forEach(c => c.classList.toggle('choisie', c.dataset.l === choisie));
+      sortie.querySelectorAll('.lc').forEach(c => c.classList.toggle('choisie', c.dataset.l === choisie));
+      lecture.innerHTML = choisie
+        ? t('🔎 Le <b>{a}</b> chiffré cache un <b>{b}</b> (avec ce réglage de la roue).', { a: choisie, b: reculer(choisie, k) })
+        : t('👆 Touche une lettre du parchemin : elle s\'allume dans la roue.');
+    }
+    const choisir = (e) => {
+      const c = e.target.closest('[data-l]');
+      if (!c) return;
+      choisie = choisie === c.dataset.l ? null : c.dataset.l;
+      maj();
+    };
+    sortie.addEventListener('click', choisir);
+    table.addEventListener('click', choisir);
+    curseur.addEventListener('input', maj);
+    maj();
+    zone.append(h('div', { class: 'reglage reglage-roue' }, h('label', {}, t('🎡 Décalage de la roue :') + ' ', valeur), curseur), table, lecture, sortie);
+  }
+
+  /* ---------- Jour 4 : la machine à peindre ----------
+     La boule d'essai se peint quand on VALIDE son code, pas pendant qu'on le tape : avec l'aperçu en
+     direct, on trouvait le jaune en tapant des codes au hasard (retour de l'utilisateur, 2026-11-28).
+     Une erreur montre quand même la couleur obtenue : on apprend en se trompant. */
   W.couleur = () => (zone, api) => {
     const nuancier = h('div', { class: 'nuancier' },
       [['#FF0000', 'rouge'], ['#00FF00', 'vert'], ['#0000FF', 'bleu'], ['#FFFFFF', 'blanc'], ['#000000', 'noir']].map(([c, n]) =>
@@ -116,13 +176,13 @@
     const detail = h('div', { class: 'detail-rvb' });
     const deux = (n) => n.toString(16).toUpperCase().padStart(2, '0');
     function maj() {
-      const v = (api.champ ? api.champ.value : '').trim().replace(/^#/, '');
+      const v = (api.champ ? api.champ.dataset.peint || '' : '').trim().replace(/^#/, '');
       let hex = null;
       if (/^[0-9a-f]{6}$/i.test(v)) hex = v;
       else if (/^[0-9a-f]{3}$/i.test(v)) hex = v.split('').map(c => c + c).join('');
       if (!hex) {
         boule.style.setProperty('--teinte', '#4a5568');
-        detail.innerHTML = t("Tape un code dans le champ de réponse : la boule d'essai change de couleur en direct.");
+        detail.innerHTML = t("Tape ton code dans le champ de réponse, puis valide : la machine peint la boule d'essai.");
         return;
       }
       hex = hex.toUpperCase();
@@ -132,94 +192,59 @@
       const niveau = (x) => (x === 0 ? t('éteinte') : x === 255 ? t('à fond') : t('à {p} %', { p: Math.round(x / 2.55) }));
       detail.innerHTML = noms.map(([c, nom], i) => `<span class="${c}">${nom} <code>${deux(tape[i])}</code> ${niveau(tape[i])}</span>`).join('');
     }
-    if (api.champ) api.champ.addEventListener('input', maj);
+    // La machine peint au moment où l'on valide (le formulaire de réponse est géré par app.js)
+    if (api.champ && api.champ.form) api.champ.form.addEventListener('submit', () => { api.champ.dataset.peint = api.champ.value; maj(); });
     maj();
-    zone.append(h('p', { class: 'petit centre' }, t('Quelques couleurs de base, pour t'inspirer :')), nuancier, h('div', { class: 'atelier-peinture' }, boule, detail));
+    zone.append(h('p', { class: 'petit centre' }, t("Quelques couleurs de base, pour t'inspirer :")), nuancier, h('div', { class: 'atelier-peinture' }, boule, detail));
   };
 
-  /* ---------- Jour 5 : les portes logiques (3 interrupteurs, 3 portes) ---------- */
-  W.portes = () => (zone, api) => {
-    const etat = { A: false, B: false, C: false };
-    const memo = h('div', { class: 'memo-portes', html:
-      '<div>' + t('<b>ET</b> : allumée si les <b>deux</b> entrées sont allumées') + '</div>' +
-      '<div>' + t('<b>OU</b> : allumée si <b>au moins une</b> entrée est allumée') + '</div>' +
-      '<div>' + t("<b>NON</b> : fait l'<b>inverse</b> (allumé ↔ éteint)") + '</div>' });
-    const interrupteurs = h('div', { class: 'interrupteurs' });
-    for (const k of Object.keys(etat)) {
-      const b = h('button', { type: 'button', class: 'interrupteur', 'aria-pressed': 'false', 'aria-label': t('Interrupteur {k}', { k }) },
-        h('span', { class: 'levier' }), h('b', {}, k), h('small', { class: 'etat' }, '0'));
-      b.addEventListener('click', () => {
-        etat[k] = !etat[k];
-        b.classList.toggle('on', etat[k]);
-        b.setAttribute('aria-pressed', String(etat[k]));
-        b.querySelector('.etat').textContent = etat[k] ? '1' : '0';
-        maj();
-      });
-      interrupteurs.append(b);
-    }
-    // Le circuit (même logique dans serveur/verification.js) : une seule position allume l'étoile.
-    const [ET, OU, NON] = [t('ET'), t('OU'), t('NON')];
-    const portes = [
-      { nom: 'P1', formule: `A  ${ET}  B`, f: () => etat.A && etat.B },
-      { nom: 'P2', formule: `${NON} C`, f: () => !etat.C },
-      { nom: 'P3', formule: `B  ${OU}  C`, f: () => etat.B || etat.C },
-    ];
-    const lignes = portes.map(p => {
-      const lampe = h('span', { class: 'lampe', 'aria-hidden': 'true' });
-      return { p, lampe, el: h('div', { class: 'porte-logique' }, h('b', {}, p.nom), h('code', {}, p.formule), lampe) };
-    });
-    const etoile = h('span', { class: 'etoile-circuit', 'aria-hidden': 'true' }, '★');
-    const sortie = h('div', { class: 'porte-logique sortie' }, h('b', {}, t('ÉTOILE')), h('code', {}, t('P1, P2 et P3 toutes allumées')), etoile);
-    let dejaGagne = false;
-    function maj() {
-      const valeurs = lignes.map(({ p, lampe }) => { const r = p.f(); lampe.classList.toggle('on', r); return r; });
-      const allumee = valeurs.every(Boolean);
-      etoile.classList.toggle('on', allumee);
-      if (allumee && !dejaGagne) { dejaGagne = true; setTimeout(() => api.soumettre({ ...etat }), 600); }
-    }
-    maj();
-    zone.append(memo, interrupteurs, h('div', { class: 'circuit' }, lignes.map(l => l.el), sortie));
-  };
-
-  /* ---------- Jour 6 : le tri des cadeaux ---------- */
-  W.tri = (objets, maxEchanges) => (zone, api) => {
-    let ordre, echanges, termine, historique;
+  /* ---------- Jour 6 : le tri des cadeaux, à la balance ----------
+     Les poids sont CACHÉS (la Kère a gratté les étiquettes) : avant, on les voyait et on triait à l'œil,
+     sans méthode (retour de l'utilisateur, 2026-11-28). Entre deux voisins : ⚖️ pour les comparer, ⇄ pour
+     les échanger. Une pesée est retenue pour ces deux paquets (le signe reste affiché quand ils sont voisins),
+     et la balance gelée n'en fait que maxPesees. On charge le traîneau quand on pense avoir fini : le serveur
+     vérifie l'ordre (un mauvais chargement compte comme une tentative). */
+  W.tri = (objets, maxPesees) => (zone, api) => {
+    let ordre, pesees, connu, fini;
     const compteur = h('div', { class: 'compteur' });
-    const rangee = h('div', { class: 'rangee-tri' });
+    const rangee = h('div', { class: 'rangee-tri balance' });
     const recommencer = h('button', { type: 'button', class: 'btn' }, t('↺ Recommencer'));
-    function init() { ordre = objets.map(o => ({ ...o })); echanges = 0; historique = []; termine = false; rendre(); }
-    function rendre(flash) {
+    const charger = h('button', { type: 'button', class: 'btn btn-principal' }, t('🛷 Charger le traîneau'));
+    const cle = (a, b) => (a < b ? a + '-' + b : b + '-' + a);
+    // Ce qu'on sait de deux paquets : true = celui de gauche (a) est plus lourd que b
+    const plusLourd = (a, b) => { const r = connu.get(cle(a, b)); return r === undefined ? undefined : (a < b ? r : !r); };
+    function init() { ordre = objets.map((o, i) => i); pesees = 0; connu = new Map(); fini = false; rendre(); }
+    function rendre(bouge) {
       rangee.innerHTML = '';
-      ordre.forEach((o, i) => {
-        rangee.append(h('div', { class: 'colis' + (flash === i || flash === i - 1 ? ' bouge' : '') },
-          h('span', { class: 'emoji' }, o.emoji), h('span', { class: 'poids' }, o.poids + ' kg')));
-        if (i < ordre.length - 1) {
-          const b = h('button', { type: 'button', class: 'echange', title: t('Échanger ces deux paquets'), 'aria-label': t('Échanger {a} kg et {b} kg', { a: o.poids, b: ordre[i + 1].poids }) }, '⇄');
-          b.disabled = termine;
-          b.addEventListener('click', () => echanger(i));
-          rangee.append(b);
-        }
+      ordre.forEach((id, i) => {
+        const o = objets[id];
+        rangee.append(h('div', { class: 'colis' + (bouge === i || bouge === i - 1 ? ' bouge' : '') },
+          h('span', { class: 'emoji' }, o.emoji), h('span', { class: 'poids' }, fini ? o.poids + ' kg' : '? kg')));
+        if (i === ordre.length - 1) return;
+        const voisin = ordre[i + 1], lourd = plusLourd(id, voisin);
+        const signe = lourd === undefined ? h('span', { class: 'signe-tri' }, '?')
+          : h('span', { class: 'signe-tri ' + (lourd ? 'mauvais' : 'bon'), title: lourd ? t('{a} est plus lourd que {b}', { a: o.emoji, b: objets[voisin].emoji }) : t('{a} est plus léger que {b}', { a: o.emoji, b: objets[voisin].emoji }) }, lourd ? '>' : '<');
+        const peser = h('button', { type: 'button', class: 'echange', title: t('Peser ces deux paquets'), 'aria-label': t('Peser {a} et {b}', { a: o.emoji, b: objets[voisin].emoji }) }, '⚖️');
+        peser.disabled = fini || lourd !== undefined || pesees >= maxPesees;
+        peser.addEventListener('click', () => { connu.set(cle(id, voisin), id < voisin ? o.poids > objets[voisin].poids : objets[voisin].poids > o.poids); pesees++; rendre(); if (pesees >= maxPesees) api.message(t('⚖️ La balance a gelé ! Si les paquets ne sont pas encore rangés, clique sur « Recommencer ».'), 'info'); });
+        const echanger = h('button', { type: 'button', class: 'echange', title: t('Échanger ces deux paquets'), 'aria-label': t('Échanger {a} et {b}', { a: o.emoji, b: objets[voisin].emoji }) }, '⇄');
+        echanger.disabled = fini;
+        echanger.addEventListener('click', () => { [ordre[i], ordre[i + 1]] = [ordre[i + 1], ordre[i]]; rendre(i + 1); });
+        rangee.append(h('div', { class: 'ecart-tri' }, signe, peser, echanger));
       });
-      const reste = maxEchanges - echanges;
-      compteur.innerHTML = t(I18N.pluriel(reste) ? '⛽ Carburant : <b>{n}</b> échanges restants sur {max}' : '⛽ Carburant : <b>{n}</b> échange restant sur {max}', { n: reste, max: maxEchanges });
+      const reste = maxPesees - pesees;
+      compteur.innerHTML = t(I18N.pluriel(reste) ? '⚖️ Balance : <b>{n}</b> pesées restantes sur {max}' : '⚖️ Balance : <b>{n}</b> pesée restante sur {max}', { n: reste, max: maxPesees });
+      charger.disabled = fini;
     }
-    function echanger(i) {
-      if (termine) return;
-      [ordre[i], ordre[i + 1]] = [ordre[i + 1], ordre[i]];
-      echanges++;
-      historique.push(i);
-      const trie = ordre.every((o, k) => k === 0 || ordre[k - 1].poids <= o.poids);
-      if (trie) { termine = true; rendre(i + 1); api.soumettre({ echanges: historique.slice() }); return; }
-      if (echanges >= maxEchanges) {
-        termine = true; rendre(i + 1);
-        api.message(t('⛽ Plus de carburant ! Les cadeaux ne sont pas encore triés. Clique sur « Recommencer ».'));
-        return;
-      }
-      rendre(i + 1);
-    }
-    recommencer.addEventListener('click', init);
+    charger.addEventListener('click', async () => {
+      charger.disabled = true;
+      const r = await api.soumettre({ ordre: ordre.slice() });
+      if (r && r.ok) { fini = true; rendre(); } // les étiquettes réapparaissent
+      else charger.disabled = false;
+    });
+    recommencer.addEventListener('click', () => { if (!fini) init(); });
     init();
-    zone.append(compteur, rangee, h('div', { class: 'centre' }, recommencer));
+    zone.append(compteur, rangee, h('div', { class: 'centre' }, charger, ' ', recommencer));
   };
 
   /* ---------- Jour 7 : la recherche dichotomique ---------- */
@@ -280,7 +305,10 @@
     zone.append(statut, rue, form, journal, h('div', { class: 'centre' }, rejouer));
   };
 
-  /* ---------- Jour 8 : le plus court chemin ---------- */
+  /* ---------- Jour 8 : le plus court chemin ----------
+     Le trajet rappelle les minutes de chaque route, mais pas le total : c'est au joueur d'additionner et de
+     comparer (avant, le total s'affichait et on essayait les trajets un par un : retour de l'utilisateur,
+     2026-11-28). Un trajet trop lent donne son total, dans le message du serveur. */
   W.graphe = (noeuds, aretes, depart, arrivee) => (zone, api) => {
     const voisins = {};
     for (const [a, b, w] of aretes) {
@@ -315,7 +343,6 @@
     const trajet = h('div', { class: 'trajet' });
     const annuler = h('button', { type: 'button', class: 'btn' }, t('↩ Annuler la dernière étape'));
     const recommencer = h('button', { type: 'button', class: 'btn' }, t('↺ Recommencer'));
-    const total = () => chemin.slice(1).reduce((acc, id, i) => acc + voisins[chemin[i]][id], 0);
     function cliquer(id) {
       const dernier = chemin[chemin.length - 1];
       if (dernier === arrivee) return;
@@ -336,66 +363,13 @@
       if (dernier !== arrivee) Object.keys(voisins[dernier]).forEach(id => { if (!chemin.includes(id)) elNoeuds[id].classList.add('accessible'); });
       let txt = noeuds[chemin[0]].nom;
       for (let i = 1; i < chemin.length; i++) txt += ` → ${noeuds[chemin[i]].nom} <small>(+${voisins[chemin[i - 1]][chemin[i]]})</small>`;
-      trajet.innerHTML = `🛷 ${txt}<br>${t('⏱️ Temps total :')} <b>${total()} min</b>`;
+      trajet.innerHTML = `🛷 ${txt}`;
       annuler.disabled = chemin.length <= 1;
     }
     annuler.addEventListener('click', () => { if (chemin.length > 1) { chemin.pop(); maj(); } });
     recommencer.addEventListener('click', () => { chemin = [depart]; maj(); });
     maj();
     zone.append(h('p', { class: 'petit centre seulement-mobile' }, t('↔ Fais glisser la carte pour voir tous les lieux.')), h('div', { class: 'cadre-carte' }, svg), trajet, h('div', { class: 'centre' }, annuler, recommencer));
-  };
-
-  /* ---------- Jour 9 : le flocon de Koch ---------- */
-  W.koch = (niveauMax) => (zone) => {
-    const taille = 420;
-    const canvas = h('canvas', { class: 'toile-koch', width: taille, height: taille, 'aria-label': t('Flocon de Koch') });
-    const curseur = h('input', { type: 'range', min: '0', max: String(niveauMax), value: '0', class: 'curseur', 'aria-label': t('Étape') });
-    const label = h('b', {}, '0');
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = taille * ratio; canvas.height = taille * ratio;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(ratio, ratio);
-    function flocon(n) {
-      const cx = taille / 2, cy = taille / 2, r = 150;
-      let pts = [0, 1, 2].map(i => {
-        const a = -Math.PI / 2 + i * (2 * Math.PI / 3);
-        return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-      });
-      pts.push(pts[0]);
-      const cos = Math.cos(-Math.PI / 3), sin = Math.sin(-Math.PI / 3);
-      for (let k = 0; k < n; k++) {
-        const nv = [pts[0]];
-        for (let i = 0; i < pts.length - 1; i++) {
-          const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
-          const dx = (x2 - x1) / 3, dy = (y2 - y1) / 3;
-          const a = [x1 + dx, y1 + dy], c = [x1 + 2 * dx, y1 + 2 * dy];
-          const b = [a[0] + dx * cos - dy * sin, a[1] + dx * sin + dy * cos];
-          nv.push(a, b, c, [x2, y2]);
-        }
-        pts = nv;
-      }
-      return pts;
-    }
-    function dessiner() {
-      const n = +curseur.value;
-      label.textContent = n;
-      ctx.clearRect(0, 0, taille, taille);
-      const pts = flocon(n);
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(160, 210, 255, 0.18)';
-      ctx.fill();
-      ctx.lineWidth = n < 3 ? 2.2 : 1.4;
-      ctx.strokeStyle = '#e8f4ff';
-      ctx.shadowColor = '#7fc8ff';
-      ctx.shadowBlur = 10;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-    }
-    curseur.addEventListener('input', dessiner);
-    dessiner();
-    zone.append(h('div', { class: 'reglage' }, h('label', {}, t('❄️ Étape :') + ' ', label, t(" (le curseur s'arrête à {max}, le Maître est fatigué)", { max: niveauMax })), curseur), h('div', { class: 'centre' }, canvas));
   };
 
   /* ---------- Jour 10 : tableau de suivi (brouillon) ---------- */
@@ -408,7 +382,7 @@
     zone.append(h('div', { class: 'defilement' }, table));
   };
 
-  /* ---------- Jour 12 : pixels et RLE (couleur : 'rouge' ou 'vert') ---------- */
+  /* ---------- Pixels et RLE à 2 couleurs, version simple (couleur : 'rouge' ou 'vert') ---------- */
   W.pixels = (lignesRLE, largeur, couleur = 'rouge') => (zone) => {
     const hauteur = lignesRLE.length;
     const codes = h('ol', { class: 'codes-rle' }, lignesRLE.map(l => h('li', {}, h('code', {}, l))));
@@ -469,8 +443,10 @@
      etiquettes : [{ code: '52714', nom: '🛷 Luge' }, …]. Le brouillon n'est pas corrigé.
      simple : la clé (dernier chiffre) = le dernier chiffre de la somme des autres ; sinon, règle EAN-13 (poids 1 et 3). */
   W.codesBarres = (etiquettes, simple = false) => (zone) => {
+    // Un « ? » dans le code : chiffre gribouillé au feutre par la Kère (à retrouver grâce à la clé)
     const dessin = (chiffres) => {
-      const d = chiffres.split('').map(Number);
+      const brouille = chiffres.indexOf('?');
+      const d = chiffres.split('').map(c => (c === '?' ? 0 : Number(c)));
       const svg = s('svg', { viewBox: '0 0 300 90', class: 'code-barres', 'aria-hidden': 'true' });
       svg.append(s('rect', { x: 0, y: 0, width: 300, height: 90, fill: '#fff', rx: 6 }));
       // Barres décoratives, étirées pour occuper toute l'étiquette quel que soit le nombre de chiffres
@@ -482,7 +458,13 @@
         motif(n).forEach((w, j) => { if (j % 2 === 0) svg.append(s('rect', { x, y: 8, width: w * 1.6 * k, height: 62, fill: '#111' })); x += (w * 1.6 + 0.6) * k; });
         if (i === 0 || i === 6) x += 3 * k;
       });
-      d.forEach((n, i) => svg.append(s('text', { x: 14 + (i + 0.5) * ((x - 14) / d.length), y: 84, 'text-anchor': 'middle', 'font-size': simple ? '14' : '11', 'font-weight': simple && i === d.length - 1 ? '700' : '400', 'font-family': 'monospace', fill: simple && i === d.length - 1 ? '#a07a10' : '#111' }, String(n))));
+      const cx = (i) => 14 + (i + 0.5) * ((x - 14) / d.length);
+      if (brouille >= 0) {
+        // Le gribouillis : une tache d'encre sur les barres et sur le chiffre
+        svg.append(s('ellipse', { cx: cx(brouille), cy: 46, rx: 30, ry: 40, fill: '#1d2440' }),
+          s('path', { d: `M${cx(brouille) - 24} 20 q12 -8 24 4 t22 0 M${cx(brouille) - 26} 46 q14 10 26 -2 t24 4 M${cx(brouille) - 22} 70 q10 -9 22 2 t20 -2`, stroke: '#3a4a7a', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }));
+      }
+      d.forEach((n, i) => svg.append(s('text', { x: cx(i), y: 84, 'text-anchor': 'middle', 'font-size': simple ? '14' : '11', 'font-weight': simple && i === d.length - 1 ? '700' : '400', 'font-family': 'monospace', fill: i === brouille ? '#ffffff' : simple && i === d.length - 1 ? '#a07a10' : '#111' }, i === brouille ? '?' : String(n))));
       return svg;
     };
     if (simple) {
@@ -492,7 +474,7 @@
       const table = h('table', { class: 'tableau calcul-ean' });
       table.append(h('tr', {}, h('th', {}, ''), Array.from({ length: n - 1 }, (_, i) => h('th', {}, i + 1)), h('th', {}, t('Clé')), h('th', {}, t('Somme (brouillon)'))));
       etiquettes.forEach((e) => {
-        table.append(h('tr', { class: 'ligne-chiffres' }, h('th', {}, e.nom), e.code.split('').map((c, i) => h('td', { class: i === n - 1 ? 'cle' : '' }, c)),
+        table.append(h('tr', { class: 'ligne-chiffres' }, h('th', {}, e.nom), e.code.split('').map((c, i) => h('td', { class: c === '?' ? 'inconnu' : i === n - 1 ? 'cle' : '' }, c)),
           h('td', {}, h('input', { type: 'text', class: 'case-suivi', 'aria-label': t('brouillon') }))));
       });
       zone.append(cartes, h('div', { class: 'defilement' }, table), h('p', { class: 'petit centre' }, t('La dernière case (en doré) est la clé de contrôle. La colonne « Somme » est ton brouillon.')));
@@ -511,16 +493,18 @@
     zone.append(cartes, h('div', { class: 'defilement' }, table), h('p', { class: 'petit centre' }, t('La dernière case (en doré) est la clé de contrôle. Les lignes « Produits » sont ton brouillon.')));
   };
 
-  /* ---------- Jour 14 : les paquets réseau ---------- */
+  /* ---------- Jour 14 : les paquets réseau ----------
+     Les paquets sont SCELLÉS : on ne voit que leur numéro en binaire, et le message ne s'ouvre qu'une fois
+     transmis dans le bon ordre. Avant, on lisait « DÉC », « OLL », « AGE »… et on reformait le message
+     comme une anagramme, sans lire les numéros (retour de l'utilisateur, 2026-11-28). */
   W.paquets = (paquets) => (zone, api) => {
     let choisis = [];
     const boutons = [];
     const zonePaquets = h('div', { class: 'paquets' });
-    const visible = (t) => t.replace(/ /g, '␣');
     paquets.forEach((p, i) => {
-      const b = h('button', { type: 'button', class: 'paquet', 'aria-label': t('Paquet numéro {seq}', { seq: p.seq }) },
-        h('span', { class: 'entete-paquet' }, 'SEQ ', h('code', {}, p.seq), p.taille ? [' · ' + t('TAILLE') + ' ', h('code', {}, p.taille)] : null),
-        h('span', { class: 'donnees' }, visible(p.data)));
+      const b = h('button', { type: 'button', class: 'paquet scelle', 'aria-label': t('Paquet numéro {seq}', { seq: p.seq }) },
+        h('span', { class: 'entete-paquet' }, 'SEQ'), h('code', { class: 'seq-paquet' }, p.seq),
+        h('span', { class: 'sceau-paquet', 'aria-hidden': 'true' }, '📦'));
       b.addEventListener('click', () => {
         if (b.disabled) return;
         b.disabled = true;
@@ -534,19 +518,20 @@
     const vider = h('button', { type: 'button', class: 'btn' }, t('🗑️ Vider le message'));
     const transmettre = h('button', { type: 'button', class: 'btn btn-principal' }, t('📨 Transmettre au Pôle Sud'));
     vider.addEventListener('click', () => { choisis = []; boutons.forEach(b => (b.disabled = false)); maj(); });
-    transmettre.addEventListener('click', () => {
+    transmettre.addEventListener('click', async () => {
       if (!choisis.length) { api.message(t("Clique d'abord sur les paquets pour reconstituer le message."), 'info'); return; }
-      api.soumettre({ ordre: choisis.slice() });
+      const r = await api.soumettre({ ordre: choisis.slice() });
+      // Le bon ordre : le message s'ouvre enfin
+      if (r && r.ok) reassemblage.innerHTML = '<span class="petit">' + t('📬 Message ouvert au Pôle Sud :') + '</span> <code>' + echapper(choisis.map(i => paquets[i].data).join('')) + '</code>';
     });
     function maj() {
-      const texte = choisis.map(i => paquets[i].data).join('');
-      reassemblage.innerHTML = '<span class="petit">' + t('Message reconstitué :') + '</span> <code>' + (texte ? echapper(visible(texte)) : '…') + '</code>';
+      reassemblage.innerHTML = '<span class="petit">' + t("Ordre d'envoi :") + '</span> ' + (choisis.length ? choisis.map(i => '<code>' + paquets[i].seq + '</code>').join(' → ') : '…');
     }
     maj();
     zone.append(h('p', { class: 'petit' }, t("Paquets reçus (dans l'ordre d'arrivée) :")), zonePaquets, reassemblage, h('div', { class: 'centre' }, vider, transmettre));
   };
 
-  /* ---------- Jour 15 : les codes HTTP ---------- */
+  /* ---------- Codes HTTP (version simple : jour 15 sur la branche dev) ---------- */
   W.http = (situations, codes) => (zone, api) => {
     const legende = h('div', { class: 'legende-http' }, codes.map(c => h('div', {}, h('code', {}, c.code), ' ', h('span', { html: c.sens }))));
     const liste = h('ol', { class: 'situations' });
@@ -563,346 +548,130 @@
     zone.append(h('p', { class: 'petit' }, t('Les codes possibles :')), legende, liste, h('div', { class: 'centre' }, verifier));
   };
 
-  /* ---------- Jour 18 : le débogage ---------- */
-  W.debogage = (lignes) => (zone, api) => {
-    const bloc = h('div', { class: 'code-cliquable', role: 'list' });
-    lignes.forEach((l, i) => {
-      const b = h('button', { type: 'button', class: 'ligne-code', role: 'listitem' }, h('span', { class: 'numero' }, i + 1), h('code', {}, l));
-      b.addEventListener('click', async () => {
-        const r = await api.soumettre({ ligne: i });
-        if (r.ok) b.classList.add('bug');
-        else if (r.message) b.classList.add('saine');
-      });
-      bloc.append(b);
+  /* ---------- Jour 18 : le débogage ----------
+     On CORRIGE le bug au lieu de cliquer sur la ligne fautive (en cliquant, on finissait par tomber dessus
+     au hasard : retour de l'utilisateur, 2026-11-28). Les deux lignes « total » se déplacent avec ▲ ▼ ;
+     au-dessus de la ligne « pour », une ligne n'est faite qu'une fois, en dessous elle est dans la boucle.
+     « Lancer le robot » montre ce qu'il fait tour par tour (gratuit pour le programme d'origine) ;
+     un programme modifié part au serveur et compte comme une tentative. */
+  W.debogage = (cfg) => (zone, api) => {
+    const L = global.LOGIQUE;
+    let ordre = cfg.depart.slice();
+    const essayes = new Set([cfg.depart.join(',')]);
+    let fini = false;
+    const texte = { init: cfg.lignes.init, add: cfg.lignes.add };
+    const bloc = h('div', { class: 'code-cliquable code-deplacable' });
+    const trace = h('div', { class: 'trace-debogage', 'aria-live': 'polite' });
+    const lancer = h('button', { type: 'button', class: 'btn btn-principal' }, t('▶ Lancer le robot'));
+    const origine = h('button', { type: 'button', class: 'btn' }, t("↺ Programme d'origine"));
+    const ligne = (n, code, k) => {
+      const l = h('div', { class: 'ligne-code' + (k !== undefined ? ' deplacable' : '') }, h('span', { class: 'numero' }, n), h('code', {}, code));
+      if (k !== undefined) {
+        const haut = h('button', { type: 'button', class: 'btn-ligne', 'aria-label': t('Monter la ligne {n}', { n }) }, '▲');
+        const bas = h('button', { type: 'button', class: 'btn-ligne', 'aria-label': t('Descendre la ligne {n}', { n }) }, '▼');
+        haut.disabled = fini || k === 0;
+        bas.disabled = fini || k === ordre.length - 1;
+        haut.addEventListener('click', () => deplacer(k, -1));
+        bas.addEventListener('click', () => deplacer(k, 1));
+        l.append(h('span', { class: 'boutons-ligne' }, haut, bas));
+      }
+      return l;
+    };
+    function rendre() {
+      bloc.innerHTML = '';
+      let n = 1;
+      bloc.append(ligne(n++, cfg.lignes.debut));
+      const b = ordre.indexOf('BOUCLE');
+      ordre.forEach((op, k) => bloc.append(op === 'BOUCLE' ? ligne(n++, cfg.lignes.boucle) : ligne(n++, (k > b ? '    ' : '') + texte[op], k)));
+      cfg.lignes.fin.forEach(l => bloc.append(ligne(n++, l)));
+    }
+    function deplacer(k, d) {
+      [ordre[k], ordre[k + d]] = [ordre[k + d], ordre[k]];
+      trace.innerHTML = '';
+      rendre();
+    }
+    // Le tableau : ce que fait le robot, et ce que vaut total après chaque ligne
+    function montrer(x) {
+      const etape = (e) => `<code>${echapper(texte[e.op].trim())}</code> → total = <b>${e.total}</b>`;
+      const lignesT = [];
+      if (x.debut.length) lignesT.push(`<tr><th>${t('Avant la boucle')}</th><td>${x.debut.map(etape).join('<br>')}</td></tr>`);
+      x.tours.forEach(tr => lignesT.push(`<tr><th>${t('Tour {n} (i = {i})', { n: tr.i + 1, i: tr.i })}</th><td>${tr.etapes.map(etape).join('<br>') || '—'}</td></tr>`));
+      const fin = x.erreur ? t("💥 Le robot s'arrête : la boîte <code>{b}</code> n'existe pas encore à ce moment-là.", { b: x.erreur })
+        : t('🤖 Le robot affiche : <b>{s}</b>', { s: x.sortie > 20 ? echapper(cfg.trop) : x.sortie });
+      trace.innerHTML = `<p class="petit">${t('Ce que fait le robot, tour par tour :')}</p><div class="defilement"><table class="tableau compact table-trace">${lignesT.join('')}</table></div><p class="sortie-robot">${fin}</p>`;
+    }
+    lancer.addEventListener('click', async () => {
+      if (fini) return;
+      montrer(L.executerDebogage(ordre, cfg.poids));
+      const cle = ordre.join(',');
+      if (essayes.has(cle)) return; // le programme d'origine, ou un programme déjà essayé : rien de plus à payer
+      essayes.add(cle);
+      lancer.disabled = true;
+      const r = await api.soumettre({ ordre: ordre.slice() });
+      lancer.disabled = false;
+      if (r && r.ok) { fini = true; rendre(); }
     });
-    zone.append(bloc);
+    origine.addEventListener('click', () => { if (fini) return; ordre = cfg.depart.slice(); trace.innerHTML = ''; rendre(); });
+    rendre();
+    zone.append(bloc, h('div', { class: 'centre' }, lancer, ' ', origine), trace);
   };
 
-  /* ---------- Jour 19 : la force des mots de passe ---------- */
-  W.motDePasse = (vitesse, ansMin, interdits) => (zone, api) => {
-    const champ = h('input', { type: 'text', class: 'champ-mdp', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', placeholder: t('Invente un mot de passe…'), 'aria-label': t('Mot de passe inventé') });
-    const criteres = h('ul', { class: 'criteres' });
-    const resultat = h('div', { class: 'resultat-mdp' });
-    const remplissage = h('div', { class: 'jauge-remplissage' });
-    const jauge = h('div', { class: 'jauge' }, remplissage);
-    const bouton = h('button', { type: 'button', class: 'btn btn-principal' }, t('🔐 Verrouiller le coffre'));
-    const types = [
-      { nom: t('minuscules (a-z)'), taille: 26, test: /[a-z]/ },
-      { nom: t('majuscules (A-Z)'), taille: 26, test: /[A-Z]/ },
-      { nom: t('chiffres (0-9)'), taille: 10, test: /[0-9]/ },
-      { nom: t('symboles, espaces, accents…'), taille: 33, test: /[^a-zA-Z0-9]/ },
-    ];
-    const AN = 31557600;
-    function analyser(mdp) {
-      const presents = types.filter(t => t.test.test(mdp));
-      const alphabet = presents.reduce((a, t) => a + t.taille, 0);
-      const L = [...mdp].length;
-      const log10comb = L && alphabet ? L * Math.log10(alphabet) : 0;
-      const log10sec = log10comb - Math.log10(vitesse);
-      return { presents, alphabet, L, log10comb, log10sec, log10ans: log10sec - Math.log10(AN) };
-    }
-    function nombre(log10) {
-      if (log10 < 15) return I18N.nombre(Math.round(Math.pow(10, log10)));
-      return t('environ 10<sup>{e}</sup> (un nombre de {c} chiffres)', { e: Math.floor(log10), c: Math.floor(log10) + 1 });
-    }
-    function duree(log10sec) {
-      if (log10sec < -3) return t("un instant (moins d'un millième de seconde)");
-      const sec = Math.pow(10, log10sec);
-      const unite = (valeur, mot, pluriel = mot + 's') => { const v = Math.round(valeur); return `${I18N.nombre(v)} ${t(I18N.pluriel(v) ? pluriel : mot)}`; };
-      if (sec < 1) return t("moins d'une seconde");
-      if (sec < 60) return unite(sec, 'seconde');
-      if (sec < 3600) return unite(sec / 60, 'minute');
-      if (sec < 86400) return unite(sec / 3600, 'heure');
-      if (sec < AN) return unite(sec / 86400, 'jour');
-      const ans = sec / AN;
-      if (ans < 1e3) return unite(ans, 'an');
-      if (ans < 1e6) return t('{n} mille ans', { n: I18N.nombre(Math.round(ans / 1e3)) });
-      if (ans < 1e9) return unite(ans / 1e6, 'million d\'années', 'millions d\'années');
-      if (ans < 1.38e10) return unite(ans / 1e9, 'milliard d\'années', 'milliards d\'années');
-      return t("plus que l'âge de l'univers ! (environ 10<sup>{e}</sup> ans)", { e: Math.floor(Math.log10(ans)) });
-    }
-    function maj() {
-      const mdp = champ.value;
-      const a = analyser(mdp);
-      criteres.innerHTML = `<li>${t(I18N.pluriel(a.L) ? '📏 Longueur : <b>{n}</b> caractères' : '📏 Longueur : <b>{n}</b> caractère', { n: a.L })}</li>` +
-        types.map(ty => `<li class="${ty.test.test(mdp) ? 'ok' : ''}">${ty.test.test(mdp) ? '✅' : '⬜'} ${ty.nom} <small>${t('(+{n} possibilités)', { n: ty.taille })}</small></li>`).join('') +
-        `<li>${t('🔤 Caractères possibles à chaque position : <b>{n}</b>', { n: a.alphabet })}</li>`;
-      if (!a.L) { resultat.innerHTML = t("Commence à taper pour voir combien de temps l'ordinateur de glace mettrait à le casser."); remplissage.style.width = '0%'; return; }
-      resultat.innerHTML = `${t('Combinaisons possibles :')} ${a.alphabet}<sup>${a.L}</sup> = <b>${nombre(a.log10comb)}</b><br>${t('⏱️ Temps pour toutes les essayer :')} <b>${duree(a.log10sec)}</b>`;
-      const objectif = Math.log10(ansMin);
-      const pct = Math.max(2, Math.min(100, ((a.log10ans + 8) / (objectif + 8)) * 100));
-      remplissage.style.width = pct + '%';
-      remplissage.classList.toggle('fort', a.log10ans >= objectif);
-    }
-    bouton.addEventListener('click', () => {
-      const mdp = champ.value;
-      const a = analyser(mdp);
-      if (!a.L) { api.message(t("Tape d'abord un mot de passe.")); return; }
-      if (interdits.includes(mdp.toLowerCase())) { api.message(t("💥 Ce mot de passe fait partie des plus utilisés au monde : l'ordinateur de glace le teste en tout premier. Cassé instantanément !")); return; }
-      if (new Set(mdp.toLowerCase()).size < 5) { api.message(t('💥 Trop répétitif ! Les pirates testent en premier les motifs comme « aaaa » ou « abab ». Utilise des caractères plus variés.')); return; }
-      if (a.log10ans >= Math.log10(ansMin)) api.soumettre({ longueur: a.L, alphabet: a.alphabet, uniques: new Set(mdp).size, courant: false });
-      else api.message(t("💥 L'ordinateur de glace le casserait en <b>{d}</b>. Il faut tenir au moins {ans} ans !", { d: duree(a.log10sec), ans: I18N.nombre(ansMin) }));
-    });
-    champ.addEventListener('input', maj);
-    maj();
-    zone.append(champ, jauge, resultat, criteres, h('div', { class: 'centre' }, bouton));
-  };
-
-  /* ---------- Jour 21 : le hameçonnage ---------- */
+  /* ---------- Jour 21 : le hameçonnage, en détective ----------
+     Le nom du site de chaque lien est découpé en morceaux cliquables (aux points). Pour démasquer un faux,
+     on clique sur le morceau qui le trahit (m.suspects) : son explication s'affiche. Accuser un morceau
+     innocent part au serveur et compte comme une tentative. Quand tous les faux sont démasqués, le dernier
+     message est le vrai. Avant, on cliquait « c'est le vrai » au hasard jusqu'à tomber dessus (retour de
+     l'utilisateur, 2026-11-28). */
   W.phishing = (messages) => (zone, api) => {
     const boite = h('div', { class: 'boite-mail' });
+    const demasques = {};
+    const faux = messages.map((m, i) => i).filter(i => messages[i].suspects);
+    const cartes = [];
+    let fini = false;
     messages.forEach((m, i) => {
       const verdict = h('div', { class: 'verdict', hidden: true });
-      const bouton = h('button', { type: 'button', class: 'btn' }, t("✅ C'est le vrai !"));
+      // L'adresse : le protocole, le nom du site (en morceaux cliquables) et la page
+      const [, proto, site, page] = /^(https?:\/\/)([^/]*)(.*)$/.exec(m.lien) || [null, '', m.lien, ''];
+      const morceaux = site.split('.').map((p, k) => {
+        const b = h('button', { type: 'button', class: 'morceau-lien', 'aria-label': t('Accuser « {p} »', { p }) }, p);
+        b.addEventListener('click', () => accuser(i, p, b));
+        return k ? ['.', b] : [b];
+      }).flat();
       const carte = h('article', { class: 'courriel' },
         h('div', { class: 'entete-mail' }, h('div', { html: '<b>' + t('De :') + '</b> ' + m.de }), h('div', { html: '<b>' + t('Objet :') + '</b> ' + m.objet })),
         h('p', { html: m.corps }),
-        h('div', { class: 'lien-mail' }, '🔗 ', h('code', {}, m.lien)),
-        h('div', { class: 'droite' }, bouton),
+        h('div', { class: 'lien-mail' }, '🔗 ', h('code', {}, proto, morceaux, page)),
         verdict);
-      bouton.addEventListener('click', async () => {
-        const r = await api.soumettre({ choix: i });
-        if (r.ok) carte.classList.add('authentique');
-        else if (r.piege) {
-          carte.classList.add('piege');
-          verdict.hidden = false;
-          verdict.innerHTML = '🎣 <b>' + t('Piège !') + '</b> ' + r.piege;
-        }
-      });
+      cartes.push({ carte, verdict });
       boite.append(carte);
     });
-    zone.append(boite);
-  };
-
-  /* ---------- Jour 22 : le terminal ---------- */
-  W.terminal = (racine, depart) => (zone) => {
-    let cwd = depart.slice();
-    const sortie = h('div', { class: 'term-sortie', 'aria-live': 'polite' });
-    const invite = h('span', { class: 'term-invite' });
-    const champ = h('input', { class: 'term-champ', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t('Commande') });
-    const form = h('form', { class: 'term-ligne' }, invite, champ);
-    const ecran = h('div', { class: 'terminal' }, sortie, form);
-    ecran.addEventListener('click', () => { if (!window.getSelection().toString()) champ.focus(); });
-    const historique = [];
-    let posHist = 0;
-    const MAISON = depart.slice();
-    const UTILISATEUR = MAISON[MAISON.length - 1];
-    const CHEMIN_MAISON = '/' + MAISON.join('/');
-
-    const texteChemin = (p) => {
-      const c = '/' + p.join('/');
-      if (c === CHEMIN_MAISON) return '~';
-      if (c.startsWith(CHEMIN_MAISON + '/')) return '~' + c.slice(CHEMIN_MAISON.length);
-      return c;
-    };
-    const majInvite = () => { invite.textContent = `${UTILISATEUR}@${t('pole-nord')}:${texteChemin(cwd)}$ `; };
-    function noeud(p) {
-      let n = racine;
-      for (const part of p) {
-        if (typeof n !== 'object' || !Object.prototype.hasOwnProperty.call(n, part)) return undefined;
-        n = n[part];
-      }
-      return n;
-    }
-    function resoudre(arg) {
-      let parts, reste = arg;
-      if (arg.startsWith('/')) parts = [];
-      else if (arg === '~' || arg.startsWith('~/')) { parts = MAISON.slice(); reste = arg.slice(1); }
-      else parts = cwd.slice();
-      for (const seg of reste.split('/')) {
-        if (!seg || seg === '.') continue;
-        if (seg === '..') parts.pop(); else parts.push(seg);
-      }
-      return parts;
-    }
-    function ecrire(contenu, classe) {
-      const l = h('div', { class: 'term-l ' + (classe || '') });
-      if (contenu && contenu.nodeType) l.append(contenu); else l.textContent = contenu;
-      sortie.append(l);
-      sortie.scrollTop = sortie.scrollHeight;
-    }
-    const AIDE = I18N.langue === 'en' ? t('TERMINAL_AIDE') : [
-      'Commandes disponibles :',
-      '  help            affiche cette aide',
-      '  ls              liste le contenu du dossier actuel',
-      '  ls -a           liste aussi les éléments cachés (qui commencent par un point)',
-      '  cd <dossier>    entre dans un dossier',
-      '  cd ..           remonte au dossier parent',
-      '  cd /            va à la racine (tout en haut)',
-      '  pwd             affiche le chemin du dossier actuel',
-      '  cat <fichier>   affiche le contenu d\'un fichier',
-      '  clear           efface l\'écran',
-      'Astuces : la touche Tab complète les noms, ↑ et ↓ rappellent les commandes précédentes.',
-    ].join('\n');
-    const commandes = {
-      help: () => AIDE,
-      aide: () => AIDE,
-      ls(args) {
-        const tous = args.some(a => /^-[a-zA-Z]*a/.test(a));
-        const cible = args.find(a => !a.startsWith('-'));
-        const p = cible ? resoudre(cible) : cwd;
-        const n = noeud(p);
-        if (n === undefined) return t("ls: impossible d'accéder à '{c}': Aucun fichier ou dossier de ce nom", { c: cible });
-        if (typeof n === 'string') return cible;
-        const noms = Object.keys(n).filter(k => tous || !k.startsWith('.')).sort((a, b) => a.replace(/^\./, '').localeCompare(b.replace(/^\./, '')));
-        const ligne = h('div', { class: 'term-ls' });
-        if (tous) ligne.append(h('span', { class: 'dossier' }, '.'), h('span', { class: 'dossier' }, '..'));
-        noms.forEach(k => ligne.append(h('span', { class: typeof n[k] === 'object' ? 'dossier' : 'fichier' }, k + (typeof n[k] === 'object' ? '/' : ''))));
-        if (!noms.length && !tous) return t('(dossier vide… vraiment ?)');
-        return ligne;
-      },
-      dir(args) { return commandes.ls(args); },
-      cd(args) {
-        const cible = args[0] || '~';
-        const p = resoudre(cible);
-        const n = noeud(p);
-        if (n === undefined) return t('cd: {c}: Aucun fichier ou dossier de ce nom', { c: cible });
-        if (typeof n === 'string') return t("cd: {c}: N'est pas un dossier (c'est un fichier : utilise cat pour le lire)", { c: cible });
-        cwd = p; majInvite();
-        return '';
-      },
-      pwd: () => '/' + cwd.join('/'),
-      cat(args) {
-        if (!args[0]) return t('cat: indique un nom de fichier, par exemple : cat lisez-moi.txt');
-        const p = resoudre(args[0]);
-        const n = noeud(p);
-        if (n === undefined) return t('cat: {c}: Aucun fichier ou dossier de ce nom', { c: args[0] });
-        if (typeof n === 'object') return t('cat: {c}: Est un dossier (utilise cd pour y entrer)', { c: args[0] });
-        return n;
-      },
-      clear() { sortie.innerHTML = ''; return ''; },
-      whoami: () => UTILISATEUR,
-      echo: (args) => args.join(' '),
-      date: () => new Date().toLocaleString(I18N.locale),
-      sudo: () => t("Bien essayé 😏 mais la Kère a confisqué les droits d'administrateur."),
-      rm: () => t('rm: Hé ! On ne supprime rien au Pôle Nord. 🎅'),
-      exit: () => t('Impossible de quitter : le Pôle Nord a besoin de toi !'),
-    };
-    function executer(ligne) {
-      ecrire(invite.textContent + ligne, 'term-cmd');
-      const morceaux = ligne.trim().split(/\s+/);
-      const cmd = (morceaux[0] || '').toLowerCase();
-      if (!cmd) return;
-      const f = commandes[cmd];
-      if (!f) { ecrire(t('{c} : commande introuvable. Tape « help » pour voir la liste des commandes.', { c: morceaux[0] }), 'term-erreur'); return; }
-      const r = f(morceaux.slice(1));
-      if (r) ecrire(r);
-    }
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const ligne = champ.value;
-      champ.value = '';
-      if (ligne.trim()) historique.push(ligne);
-      posHist = historique.length;
-      executer(ligne);
-    });
-    champ.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowUp') { e.preventDefault(); if (posHist > 0) champ.value = historique[--posHist]; }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); if (posHist < historique.length - 1) champ.value = historique[++posHist]; else { posHist = historique.length; champ.value = ''; } }
-      else if (e.key === 'Tab') {
-        e.preventDefault();
-        const val = champ.value;
-        const debut = val.lastIndexOf(' ') + 1;
-        const mot = val.slice(debut);
-        const coupe = mot.lastIndexOf('/');
-        const dossierTxt = coupe >= 0 ? mot.slice(0, coupe + 1) : '';
-        const prefixe = coupe >= 0 ? mot.slice(coupe + 1) : mot;
-        const dossier = noeud(dossierTxt ? resoudre(dossierTxt) : cwd);
-        if (!dossier || typeof dossier !== 'object') return;
-        const choix = Object.keys(dossier).filter(k => k.startsWith(prefixe) && (prefixe.startsWith('.') || !k.startsWith('.')));
-        if (choix.length === 1) {
-          const k = choix[0];
-          champ.value = val.slice(0, debut) + dossierTxt + k + (typeof dossier[k] === 'object' ? '/' : ' ');
-        } else if (choix.length > 1) {
-          ecrire(invite.textContent + val, 'term-cmd');
-          ecrire(choix.join('   '));
+    async function accuser(i, p, b) {
+      const m = messages[i];
+      if (fini || demasques[i] !== undefined) return;
+      if (m.suspects && m.suspects.includes(p)) {
+        demasques[i] = p;
+        b.classList.add('accuse');
+        cartes[i].carte.classList.add('piege');
+        cartes[i].verdict.hidden = false;
+        cartes[i].verdict.innerHTML = '🎣 <b>' + t('Piège démasqué !') + '</b> ' + m.explication;
+        if (faux.every(k => demasques[k] !== undefined)) {
+          fini = true;
+          const r = await api.soumettre({ demasques: { ...demasques } });
+          if (r && r.ok) messages.forEach((x, k) => {
+            if (x.suspects) return;
+            cartes[k].carte.classList.add('authentique');
+            cartes[k].verdict.hidden = false;
+            cartes[k].verdict.innerHTML = '✅ <b>' + t('Le vrai message !') + '</b> ' + (x.explication || '');
+          });
+          else fini = false;
         }
+        return;
       }
-    });
-    majInvite();
-    ecrire(t('NOËL-OS terminal v24.12 — connecté en tant que « {u} »', { u: UTILISATEUR }), 'term-info');
-    ecrire(t('Tape « help » puis Entrée pour voir les commandes disponibles.'), 'term-info');
-    zone.append(ecran);
-  };
-
-  /* ---------- Jour 24 : la finale ---------- */
-  W.finale = (longueur) => (zone, api) => {
-    const frags = api.fragments();
-    const manquants = frags.filter(f => !f.lettre).length;
-    const inventaire = h('div', { class: 'inventaire' }, frags.map(f =>
-      h('div', { class: 'carte-fragment' + (f.lettre ? '' : ' vide') },
-        h('small', {}, t('Jour {n}', { n: f.jour })),
-        f.lettre ? h('code', {}, f.positionBinaire) : h('code', {}, '?????'),
-        h('b', {}, f.lettre || '❓'))));
-    const cases = [];
-    const rangee = h('div', { class: 'cases-finales' });
-    for (let i = 0; i < longueur; i++) {
-      const c = h('input', { type: 'text', maxlength: '1', class: 'case-finale', 'aria-label': t('Lettre {n}', { n: i + 1 }), autocomplete: 'off', autocapitalize: 'characters' });
-      c.addEventListener('input', () => {
-        c.value = c.value.toUpperCase();
-        if (c.value && i < longueur - 1) cases[i + 1].focus();
-      });
-      c.addEventListener('keydown', (e) => {
-        if (e.key === 'Backspace' && !c.value && i > 0) { cases[i - 1].focus(); }
-        else if (e.key === 'ArrowLeft' && i > 0) cases[i - 1].focus();
-        else if (e.key === 'ArrowRight' && i < longueur - 1) cases[i + 1].focus();
-        else if (e.key === 'Enter') bouton.click();
-      });
-      cases.push(c);
-      rangee.append(h('label', { class: 'case' }, c, h('small', {}, i + 1)));
+      // Un morceau innocent : le serveur compte l'erreur (et la Kère ricane)
+      b.classList.add('innocent');
+      await api.soumettre({ choix: i, morceau: p });
     }
-    const bouton = h('button', { type: 'button', class: 'btn btn-principal btn-etoile' }, t("⭐ Rallumer l'étoile"));
-    bouton.addEventListener('click', () => {
-      const texte = cases.map(c => c.value || ' ').join('');
-      if (cases.some(c => !c.value)) { api.message(t('Il reste des cases vides : remplis les {n} lettres.', { n: longueur })); return; }
-      api.verifier(texte);
-    });
-    if (manquants) zone.append(h('p', { class: 'alerte' }, t(I18N.pluriel(manquants) ? '⚠️ Il te manque encore {n} fragments. Retourne résoudre les jours manquants… ou tente de deviner les lettres manquantes !' : '⚠️ Il te manque encore {n} fragment. Retourne résoudre les jours manquants… ou tente de deviner les lettres manquantes !', { n: manquants })));
-    zone.append(h('p', { class: 'petit' }, t('🧩 Tes fragments (position en binaire → lettre) :')), inventaire,
-      h('p', { class: 'petit' }, t('✍️ Place chaque lettre à sa position :')), h('div', { class: 'defilement' }, rangee), h('div', { class: 'centre' }, bouton));
-  };
-
-  /* ---------- Terrains de jeu (après réussite) ---------- */
-  W.terrainAscii = () => (zone) => {
-    const champ = h('input', { type: 'text', class: 'champ-libre', value: 'Noël 🎄', 'aria-label': t('Texte à encoder') });
-    const sortie = h('div', { class: 'defilement' });
-    function maj() {
-      const lignes = [...champ.value].slice(0, 30).map(c => {
-        const code = c.codePointAt(0);
-        const octets = [...new TextEncoder().encode(c)].map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
-        return `<tr><td class="gros">${echapper(c === ' ' ? '␣' : c)}</td><td>${code}</td><td><code>${code < 256 ? code.toString(2).padStart(8, '0') : '—'}</code></td><td><code>${octets}</code></td></tr>`;
-      }).join('');
-      sortie.innerHTML = `<table class="tableau"><tr><th>${t('Caractère')}</th><th>${t('Numéro')}</th><th>${t('En binaire')}</th><th>${t('Octets UTF-8')}</th></tr>${lignes}</table>`;
-    }
-    champ.addEventListener('input', maj);
-    maj();
-    zone.append(h('p', { class: 'petit' }, t("Tape n'importe quoi (même un emoji) et regarde comment l'ordinateur le stocke :")), champ, sortie);
-  };
-
-  W.terrainRegex = (motif, exemples) => (zone) => {
-    const champMotif = h('input', { type: 'text', class: 'champ-libre mono', value: motif, 'aria-label': t('Expression régulière') });
-    const champTextes = h('textarea', { class: 'champ-libre mono', rows: '6', 'aria-label': t('Textes à tester') });
-    champTextes.value = exemples.join('\n');
-    const sortie = h('ul', { class: 'resultats-regex' });
-    function maj() {
-      let re;
-      try { re = new RegExp(champMotif.value); champMotif.classList.remove('invalide'); }
-      catch (e) { champMotif.classList.add('invalide'); sortie.innerHTML = '<li>' + t('⚠️ Motif invalide') + '</li>'; return; }
-      sortie.innerHTML = champTextes.value.split('\n').filter(Boolean).map(t => `<li class="${re.test(t) ? 'ok' : 'non'}">${re.test(t) ? '✅' : '❌'} <code>${echapper(t)}</code></li>`).join('');
-    }
-    champMotif.addEventListener('input', maj);
-    champTextes.addEventListener('input', maj);
-    maj();
-    zone.append(h('p', { class: 'petit' }, t('Modifie le motif ou les textes (un par ligne). Essaie par exemple ^[0-9]{5}$ avec ton code postal !')), champMotif, h('div', { class: 'deux-colonnes' }, champTextes, sortie));
-  };
-
-  W.terrainHachage = () => (zone) => {
-    const champ = h('input', { type: 'text', class: 'champ-libre', value: t('Joyeux Noël'), 'aria-label': t('Texte à hacher') });
-    const sortie = h('div', { class: 'empreinte' });
-    function maj() { sortie.innerHTML = t('Empreinte SHA-256 :') + '<br><code>' + global.sha256(champ.value) + '</code>'; }
-    champ.addEventListener('input', maj);
-    maj();
-    zone.append(h('p', { class: 'petit' }, t("Remplace « Noël » par « noël » : un seul caractère change, et toute l'empreinte est bouleversée !")), champ, sortie);
+    zone.append(h('p', { class: 'petit' }, t('🔍 Clique sur le morceau du lien qui trahit chaque faux message :')), boite);
   };
 
   global.h = h;

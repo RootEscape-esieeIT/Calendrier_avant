@@ -6,6 +6,11 @@
    ========================================================= */
 
 const W = new Proxy({}, { get: (_, type) => (...params) => ({ type, params }) });
+const { enBinaire, tableAlarme, empreinteCourte, enMorse } = require('./aides-jours');
+// The ASCII table of capital letters (letter + binary code), pinned on the Mail Room wall (day 2).
+const tableAscii = () => '<div class="table-ascii">' + [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l => `<span><b>${l}</b><code>${l.charCodeAt(0).toString(2).padStart(8, '0')}</code></span>`).join('') + '</div>';
+// The numbered alphabet (A = 1 … Z = 26), as a reminder under the seal puzzle (day 20).
+const tableAlphabet = () => '<div class="table-ascii rangs">' + [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l, i) => `<span><b>${l}</b><code>${i + 1}</code></span>`).join('') + '</div>';
 const FR = require('./jours');
 const piece = (n) => FR[n - 1].piece;
 const particules = (n) => FR[n - 1].particules;
@@ -28,29 +33,29 @@ const JOURS = [
     ],
     fuite: "My bulbs are shining… I'm melting! Tell the snowmen I'm sorry. Just kidding.",
   },
-  chrono: 900,
-  histoire: `<p>This morning, nobody can get into the workshop: one of Kryos's <b>Keres</b> has replaced the lock with a <b>string of 8 light bulbs</b>, and carved a number in binary on the door with the tip of its icy claws.</p>`,
-  cours: `<p>To write our numbers, we use <b>10 digits</b> (0 to 9), and the <b>place</b> of a digit changes its value. In <code>352</code>, the 3 is worth 300, the 5 is worth 50 and the 2 is worth 2: each place is worth <b>10 times</b> more than the one to its right.</p>
+  histoire: `<p>This morning, nobody can get into the workshop: one of Kryos's <b>Keres</b> has replaced the lock with a <b>string of 8 light bulbs</b>. To open it, you have to switch on the right bulbs… in the language of computers: <b>binary</b>!</p>`,
+  cours: `<p>To write our numbers, we use <b>10 digits</b> (0 to 9), and the <b>place</b> of a digit changes its value. In <code>352</code>, the 3 is worth 300, the 5 is worth 50 and the 2 is worth 2.</p>
 <p>A computer, on the other hand, is full of tiny switches that only have two positions: <b>on</b> or <b>off</b>. So it writes everything with only <b>two digits</b>: <b>1</b> for on, <b>0</b> for off. That's <b>binary</b>.</p>
-<p>With only two digits, each place is worth <b>2 times</b> more than the one to its right: 1, 2, 4, 8, 16, 32, 64, 128. To read a binary number, just <b>add up the places that have a 1</b>:</p>
+<p>Picture a string of 8 light bulbs. Each bulb has a value, and each one is worth <b>double</b> its neighbor on the right: 1, 2, 4, 8, 16, 32, 64, 128. The number written is <b>the total of the bulbs that are on</b>:</p>
 <div class="defilement"><table class="tableau compact">
 <tr><th>128</th><th>64</th><th>32</th><th>16</th><th>8</th><th>4</th><th>2</th><th>1</th><th>Total</th></tr>
 <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="allume">1</td><td>0</td><td class="allume">1</td><td>4 + 1 = <b>5</b></td></tr>
+<tr><td>0</td><td>0</td><td>0</td><td>0</td><td class="allume">1</td><td>0</td><td class="allume">1</td><td>0</td><td>8 + 2 = <b>10</b></td></tr>
 <tr><td class="allume">1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td><b>128</b></td></tr>
-<tr><td class="allume">1</td><td class="allume">1</td><td class="allume">1</td><td class="allume">1</td><td class="allume">1</td><td class="allume">1</td><td class="allume">1</td><td class="allume">1</td><td><b>255</b></td></tr>
 </table></div>
-<p>Why is <code>10000000</code> worth 128? Because only the place worth 128 is on. And <code>11111111</code> = 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = <b>255</b>: the biggest number you can write with 8 places.</p>
-<p class="petit">💡 Why double, exactly? If you switch on every place to the right of a place, you always get 1 less than it (1 + 2 + 4 = 7, just before 8). That way, every number from 0 to 255 can be written in <b>exactly one</b> way, with no gaps and no duplicates.</p>`,
+<p><b>To write a number</b>, it's like giving change with coins worth 128, 64, 32, 16, 8, 4, 2 and 1: take the biggest bulb that doesn't go over your number, switch it on, and start again with what's left.</p>
+<p>Example with <b>6</b>: the biggest bulb that doesn't go over 6 is 4. That leaves 6 − 4 = 2: switch on the 2. Nothing left! So 6 = 4 + 2 = <code>00000110</code>.</p>`,
   enigme: `<p>The Ker pinned this note to the workshop door:</p>
-<blockquote class="note">“Last night, I melted some snowmen. Their number is carved on the door, in binary of course: <code class="gros">0 0 0 1 0 0 0 1</code><br>To open it, switch on that number <b>plus</b> the number of boxes in this chalet's Advent calendar. Good luck… you'll need it.” <br><i>— The workshop's Ker</i></blockquote>
-<p>Click the bulbs to switch them on or off, then try to open the door.</p>`,
+<blockquote class="note">“The code for my lock? <b>Christmas Day</b>, simple as that. Well… if Christmas ever comes this year. Hee hee hee!” <br><i>— The workshop's Ker</i></blockquote>
+<p>Find the Ker's code, then write it in binary with the bulbs. Careful: the garland doesn't show the total, <b>you</b> have to count!</p>
+<div class="rappel">📌 <b>Reminder</b>: from left to right, the bulbs are worth <code>128 · 64 · 32 · 16 · 8 · 4 · 2 · 1</code>. Each bulb that's on adds its value to the total.</div>`,
   widget: W.ampoules(),
   indices: [
-    "First, read the carved number: add up the places where there is a 1 (look at the table in the little lesson). Then count the boxes of the Advent calendar: they are the boxes on the front of the chalet.",
-    "0 0 0 1 0 0 0 1 = 16 + 1 = 17 snowmen. The Advent calendar has 24 boxes: 17 + 24 = 41. Write 41 with the bulbs, starting with the biggest one that doesn't go over.",
+    "Christmas Day is 25 December: the code is 25. To write it, start with the biggest bulb that doesn't go over 25: it's the 16. That leaves 25 − 16 = 9.",
+    "Do it again with what's left: what's the biggest bulb that doesn't go over 9? Switch it on, then do the same with the new remainder, until nothing is left.",
   ],
-  lecon: `<p>Well done! You first had to <b>read</b> binary, then <b>write</b> it:</p>
-<div class="schema"><code>0 0 0 1 0 0 0 1</code> = 16 + 1 = <b>17</b> melted snowmen<br>17 + 24 boxes = <b>41</b><br><code>0 0 1 0 1 0 0 1</code> = 32 + 8 + 1 = <b>41</b></div>
+  lecon: `<p>Well done! Christmas Day, in binary, is written:</p>
+<div class="schema"><code>0 0 0 1 1 0 0 1</code> = 16 + 8 + 1 = <b>25</b></div>
 <p>Each 0 or 1 is called a <b>bit</b> (short for <i>binary digit</i>). 8 bits make a <b>byte</b>, which can represent 256 values (from 0 to 255). Inside a computer, <b>everything</b> is made of bits: text, photos, music, videos… You'll see it in the next rooms!</p>
 <h4>🌍 In real life</h4>
 <ul>
@@ -67,42 +72,50 @@ const JOURS = [
   emoji: '✉️',
   concept: 'Character encoding (ASCII)',
   givrin: {
-    ricane: "I've turned all the mail into 0s and 1s. This year, the children will get electricity bills.",
+    ricane: "I froze the label printer and ripped the code chart off the wall. Good luck with your 0s and 1s, hee hee.",
     piques: [
-      "No. Even the frozen mailman in the yard would have got it.",
+      "No. Even the frozen postman in the yard would have got it.",
       "Wrong! I'm returning your answer to sender. That's you.",
-      "You read binary the way I read greeting cards: by tearing them up.",
+      "You read binary the way I read Christmas cards: by tearing them up.",
     ],
-    fuite: "My lovely binary mail… read by a human?! I'm sticking a stamp on myself and posting myself far, far away!",
+    fuite: "You made my printer talk?! I'm sticking a stamp on myself and posting myself very, very far away!",
   },
-  chrono: 900,
-  histoire: `<p>In the chalet's Mail Room, the Ker breathed on the label printer. Frozen down to its circuits, it no longer prints letters… only <b>0s</b> and <b>1s</b>!</p>`,
-  cours: `<p>You saw it on day 1: a computer can only store <b>numbers</b> (written in binary). So how does it remember letters, like your name?</p>
-<p>It's simple: the whole world agreed on a big <b>lookup table</b> where every character gets a number. When you type a letter, the computer stores its number. When it has to display it, it looks the number up in the table and draws the matching letter.</p>
-<p>It's like a playground secret code where A = 1, B = 2, C = 3… with one difference: in the computer table, the first numbers are already taken by other symbols (space, punctuation, digits…). So the letters start a bit further along, but they always follow the order of the alphabet.</p>
-<p>And in memory, each number is stored… in binary, of course, on 8 bulbs (a <b>byte</b>), just like on day 1. For example, number 5 is written <code>00000101</code> there (4 + 1).</p>`,
-  enigme: `<p>We absolutely need to know which gift is hidden in this parcel. Here is its label:</p>
-<div class="etiquette-colis binaire">01010010 · 01001111 · 01000010 · 01001111 · 01010100</div>
-<p>On the side of the printer, a sticker half torn off by the Ker says:</p>
-<div class="schema"><code>A = 65 = 01000001</code></div>
-<p>What is the gift?</p>`,
-  reponses: ['1746b0affbe4a8883e44fede0b5d3f7c691c0f93de62516a959119a7466583e2', '481a2a1bc6ecfedc871409b4c92a795186b6ac8e16fa00157e09270ee2247dc0'],
-  placeholder: 'The gift…',
+  histoire: `<p>In the Mail Room, the Ker blew on the label printer: frozen right down to its circuits, it now only prints <b>0s</b> and <b>1s</b>. And to make things worse, she ripped the code chart off the wall!</p>
+<p>Luckily, the printer kept its <b>test mode</b>: type any text, and it shows you how it writes it in binary.</p>`,
+  cours: `<p>A computer only stores <b>numbers</b> (in binary, like on day 1). To write text, the whole world agreed on a chart: <b>ASCII</b>. Every character gets a number, written with 8 binary digits (a <b>byte</b>).</p>
+<div class="defilement"><table class="tableau compact">
+<tr><th>Character</th><th>Number</th><th>Binary code</th></tr>
+<tr><td><b>A</b></td><td>65</td><td><code>010 00001</code></td></tr>
+<tr><td><b>B</b></td><td>66</td><td><code>010 00010</code></td></tr>
+<tr><td><b>a</b></td><td>97</td><td><code>011 00001</code></td></tr>
+<tr><td><b>b</b></td><td>98</td><td><code>011 00010</code></td></tr>
+<tr><td><b>space</b></td><td>32</td><td><code>001 00000</code></td></tr>
+</table></div>
+<p>Look closely: the code comes in two parts.</p>
+<ul>
+<li>the <b>first 3 digits</b> say what kind of character it is: <code>010</code> = a <b>capital letter</b>, <code>011</code> = a <b>lowercase letter</b>, <code>001</code> = a space or a symbol;</li>
+<li>the <b>last 5</b> give the <b>letter's place in the alphabet</b>, in binary (16 · 8 · 4 · 2 · 1): <code>00001</code> = 1 = A, <code>00010</code> = 2 = B…</li>
+</ul>
+<p>Example: <code>011 00011</code> → lowercase, place 2 + 1 = 3 → <b>c</b>.</p>`,
+  enigme: `<p>A parcel arrived with this label, printed in binary. <b>What present is inside?</b></p>
+<p>Read the groups one by one using the little lesson. To check a letter, type it into the printer: it prints its code… it's up to you to compare it with the label!</p>
+<div class="rappel">📌 The first 3 digits: <code>010</code> = capital letter, <code>011</code> = lowercase letter, <code>001</code> = space. The last 5 are worth <code>16 · 8 · 4 · 2 · 1</code>: their total gives the letter's place in the alphabet (A = 1, B = 2, C = 3…).</div>`,
+  widget: W.imprimante(enBinaire('Ugly sweater')),
+  reponses: ['9feeb2d759fbb91dafecb66101cd24746dd118899e575886080b085e34d1ec4d', '8e832fcf1f1ccdd41a2b8471acbbbdfec6de634cf671f2fae11f527a5a49d9a5'],
+  placeholder: 'The present…',
   indices: [
-    'Turn each group of 8 digits into a number, like the bulbs on day 1 (128, 64, 32, 16, 8, 4, 2, 1). Then find the matching letter: A = 65, B = 66, C = 67…',
-    '01010010 = 64 + 16 + 2 = 82, and 82 − 65 = 17: it is the letter 17 places after A, the 18th of the alphabet. Tip: every group starts with 010, worth 64; only the last 5 digits change.',
+    'First group: 010 10101 → a capital letter (010), place 21 in the alphabet (10101): U. The 5th group, 001 00000, is a space: the present is two words.',
+    'U, g, l, y, space, s, w… It\'s something you wear at Christmas, often with a flashing reindeer on it 😄',
   ],
-  lecon: `<p>You had to decode <b>twice</b>: binary into numbers (82, 79, 66, 79, 84), then numbers into letters: <b>ROBOT</b>.</p>
-<p>Did you notice that every group started with <code>010</code>? Capital letters go from 65 to 90: they all start with 010, and the last 5 digits give their place in the alphabet directly (R = <code>10010</code> = 18, the 18th letter). The people who designed the table did it on purpose!</p>
-<p>That table giving <b>a number to every character</b> is called an <b>encoding</b>. The most famous one, <b>ASCII</b> (1963), has 128 characters: <code>A</code> = 65, <code>a</code> = 97, a space = 32, the digit <code>0</code> = 48…</p>
-<p>The problem: ASCII was designed for English. No “é”, no “ñ”, and certainly no emojis! Today we use <b>Unicode</b>, which numbers nearly <b>160,000 characters</b> from every language in the world. The Christmas tree 🎄 is number <code>U+1F384</code>.</p>
+  lecon: `<p>The label said <b>Ugly sweater</b> 🦌: <code>01010101</code> = U (capital, 21st letter), <code>01100111</code> = g (lowercase, 7th letter)… and <code>00100000</code> was the space between the two words!</p>
+<p>A chart that gives <b>a number to every character</b> is called an <b>encoding</b>. <b>ASCII</b> (1963) has 128 characters. Its inventors arranged it on purpose so that the last 5 digits give the letter's place, and so that changing <b>a single digit</b> turns “A” into “a”.</p>
+<p>The problem: ASCII was invented for English. No “é”, no “ñ”, and certainly no emojis! Today we use <b>Unicode</b>, which numbers nearly <b>160,000 characters</b> from every language in the world. The Christmas tree 🎄 is number <code>U+1F384</code>.</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>If a website shows “NoÃ«l” instead of “Noël”, that's an encoding bug: the computer read the numbers with the wrong table!</li>
-<li>When you send an emoji, your phone only sends a number: your friend's phone draws the picture. That's why the same emoji looks different on an iPhone and on Android.</li>
-</ul>
-<h4>🧪 Try it yourself</h4>`,
-  apresReussite: W.terrainAscii(),
+<li>If you see “NoÃ«l” instead of “Noël” on a website, that's an encoding bug: the computer read the numbers with the wrong chart!</li>
+<li>When you send an emoji, your phone only sends a number: your friend's phone draws the picture. That's why the same emoji looks different on iPhone and Android.</li>
+<li>Going from a capital to a lowercase letter means adding 32: a single digit changes (<code>010</code> → <code>011</code>). Old programs used this trick to turn text into CAPITALS in a flash.</li>
+</ul>`,
   fragment: [22, '01001001'],
 },
 
@@ -113,35 +126,36 @@ const JOURS = [
   emoji: '📜',
   concept: 'Encryption (Caesar cipher)',
   givrin: {
-    ricane: "Two keys, one child's letter, zero hope. I adore wishes that never come true.",
+    ricane: "One wheel, one child's letter, zero hope. I adore wishes that never come true.",
     piques: [
       "Wrong. That kid's getting socks. Your fault.",
-      "Spin, spin my pretty wheels… and go round in circles.",
+      "Spin, spin my pretty wheel… and go round in circles.",
       "Even Caesar would give up. Then again, he ended up stabbed: he was used to nasty surprises.",
     ],
-    fuite: "Both my keys, shattered like glass! I'm off to the cellar to encrypt my will.",
+    fuite: "My wheel, shattered like glass! I'm off to the cellar to encrypt my will.",
   },
-  chrono: 900,
-  histoire: `<p>In the Letter Attic, between two old trunks, a child's letter was found… but the attic's <b>Ker</b> has <b>encrypted</b> it. It knows the Caesar cipher, and it knows that cipher breaks in 25 tries. So it was craftier: it used <b>two keys</b>, taking turns!</p>`,
+  histoire: `<p>In the Letter Attic, between two old trunks, a child's letter to Santa was found… but the attic's <b>Ker</b> has <b>encrypted</b> it with the Caesar cipher: every letter moved forward by the same number of steps in the alphabet. Nobody can read it anymore!</p>`,
   cours: `<p>To <b>encrypt</b> a message is to transform it so that only people who know the secret can read it again. That secret is called the <b>key</b>.</p>
 <p>The Ker's method is one of the oldest: you move every letter forward in the alphabet by the same number of steps. With a key of 3:</p>
 <div class="schema"><code>A → D &nbsp; B → E &nbsp; C → F &nbsp; … &nbsp; X → A &nbsp; Y → B &nbsp; Z → C</code></div>
 <p>When you reach Z, you go back to the start of the alphabet, like on a <b>wheel</b>. With this key, <code>NOEL</code> becomes <code>QRHO</code>.</p>
 <p>To <b>decrypt</b>, you go the other way: you move every letter back by the same number of steps.</p>
-<p>A crafty Ker can also use <b>two keys</b>, taking turns: the 1st letter with the first key, the 2nd with the second, the 3rd with the first again… (only letters count). With keys 1 and 2, <code>NOEL</code> becomes <code>OQFN</code>. To decrypt, you need to find <b>both</b> keys… and this time, you don't know them.</p>`,
-  enigme: `<p>The 1st letter was shifted with the <b>gold key</b>, the 2nd with the <b>silver key</b>, the 3rd with the gold one again, and so on (only letters count, not spaces or punctuation).</p>
-<p>Set both wheels to recover the message. <b>Which gift did the child ask for?</b></p>`,
-  widget: W.cesar('LDIQ AZVSI, SPHA XMZZ H ENCKL KWUM ZV DTDKSZHK FCHBZZ SW OTZG QWBS HV LG AMCZNWL. BGIMS XWT! TNC', 2),
+<p>And if you don't know the key? You can try all 25 keys one by one… or be clever: if you can guess <b>a single word</b> of the message, you find the key straight away!</p>`,
+  enigme: `<p>Here is the letter the Ker encrypted. This time, the wheel won't read it for you: it only shows which original letter is hiding under each encrypted letter. It's up to you to set it… then decrypt!</p>
+<blockquote class="note">💡 Good news: we know how letters to Santa begin! The first word is <b>DEAR</b>. So the first encrypted word, <b>LMIZ</b>, hides DEAR: under the L, the wheel must show a <b>D</b>.</blockquote>
+<p>1. Set the wheel using DEAR (tap the L on the parchment to find it on the wheel).<br>2. Decrypt the <u>underlined</u> word, letter by letter: it's the gift.</p>
+<p><b>Which gift did the child ask for?</b></p>`,
+  // The word in [brackets] is underlined on the parchment: it's the gift to decrypt
+  widget: W.cesar('LMIZ AIVBI, BPQA GMIZ Q EWCTL TWDM IV MTMKBZQK [OCQBIZ] BW XTIG ZWKS QV UG JMLZWWU. BPIVS GWC! TWC', 1),
   reponses: ['9931f63314743ab42b1fe91e4ac33bf733eeae407b156f39e5e7146f64668cc9', '25e56a0f2c22de9d8a74118a735bc9b14a057e9aa2a1474c4acc83f09df58067', 'a90c1a0b7a6bae5991b1fc1505ee58e14b68e84fa803ac0163288ec08ccb49fb', '92953085cc639c756a52d65a0d2e5a99be816c17a4818ff319a216fd9809ccf8'],
   placeholder: 'The gift asked for…',
   indices: [
-    'One wheel at a time: set the gold wheel until the gold letters at the start look like English, ignoring the silver ones. Then do the same with the silver wheel.',
-    'Every letter to Santa starts with “DEAR SANTA”! The 1st encrypted letter, L, must turn back into D (gold wheel); the 2nd, D, must turn back into E (silver wheel).',
+    'Tap the L in the first word: it lights up on the wheel. Turn the wheel until a D appears right under that L. Check with the next letter: the M must hide an E.',
+    'The right position is 8 (like Santa\'s 8 reindeer!). Then take the underlined word letter by letter: tap each letter and read the one hiding under it on the wheel.',
   ],
-  lecon: `<p>The keys were <b>8</b> (like the reindeer pulling the sleigh) for the gold letters and <b>25</b> for the silver ones. Encrypting with several keys in turn is the idea behind the <b>Vigenère cipher</b> (1586), nicknamed “the indecipherable cipher” for nearly 300 years!</p>
-<p>With a single key, there are only 25 tries. With two, there are 25 × 25 = <b>625</b>. And with a 10-letter key, nearly <b>100 trillion</b>: far too many to try by hand.</p>
+  lecon: `<p>The key was <b>8</b>, like the reindeer pulling the sleigh! With the Caesar cipher there are only <b>25</b> possible keys: you can try them all in a few minutes. So people invented something better: the <b>Vigenère cipher</b> (1586) uses several keys in turn. It was nicknamed “the indecipherable cipher” for nearly 300 years!</p>
 <h4>🕵️ How did you crack it?</h4>
-<p>Thanks to a mistake by the Ker: every letter to Santa starts with “DEAR SANTA”. Knowing a piece of the message lets you find the keys one by one: that's a <b>known-plaintext attack</b>. That's how Alan Turing and his team broke the German <b>Enigma</b> machine during the Second World War: many messages started with the weather report!</p>
+<p>Thanks to a mistake by the Ker: every letter to Santa starts with “DEAR”. Knowing a piece of the message lets you find the key: that's a <b>known-plaintext attack</b>. That's how Alan Turing and his team broke the German <b>Enigma</b> machine during the Second World War: many messages started with the weather report!</p>
 <p>Modern ciphers (like <b>AES</b>, which protects your messages and payments) resist this kind of attack, with keys that have 2<sup>256</sup> possibilities: a 78-digit number.</p>
 <h4>🌍 In real life</h4>
 <ul>
@@ -156,9 +170,9 @@ const JOURS = [
   jour: 4, piece: piece(4), particules: particules(4), couleurs: couleurs(4),
   univers: 'The Paint Workshop',
   emoji: '🎨',
-  concept: 'Pixels and colors (RGB, hexadecimal)',
+  concept: 'Pixels and colors (RGB)',
   givrin: {
-    ricane: "I've switched the machine to negative. Your tree will come out candy pink, and your snow… black as my soul.",
+    ricane: "I've drained all the colors out of the machine. Your tree will be grey, your snow grey, and your Christmas… grey as my soul.",
     piques: [
       "Wrong! Another ruined bauble: I'm keeping it for my collection of horrors.",
       "You mix colours like a colour-blind elf. Mind you, they're all frozen now: they can't see a thing.",
@@ -166,38 +180,37 @@ const JOURS = [
     ],
     fuite: "Too many colours! My eyes! I'm going back to the polar night, at least it's black…",
   },
-  chrono: 900,
-  histoire: `<p>In the Paint Workshop, the Ker has tampered with the machine that paints the tree's baubles: now it paints everything <b>in negative</b>! Each lamp does the opposite of what you ask.</p>`,
-  cours: `<p>Look at your screen very closely (even better with a magnifying glass): it's made of millions of tiny dots, called <b>pixels</b>. Each pixel contains <b>3 tiny lamps</b>: a <span class="r">red</span> one, a <span class="g">green</span> one and a <span class="b">blue</span> one. By setting how bright each one is, the screen makes every color.</p>
-<p>⚠️ Here we're mixing <b>light</b>, not paint: the rules aren't the ones from your paint box! For example, all 3 lamps at full power make <b>white</b>, and all 3 lamps off make <b>black</b>.</p>
-<p>To set each lamp, the computer uses 2 characters written in <b>hexadecimal</b>: a way of counting with <b>16 digits</b> instead of 10. After 9, since there are no more digits, it carries on with letters:</p>
-<div class="schema"><code>0 1 2 3 4 5 6 7 8 9 A B C D E F</code><br><span class="petit">A is 10, B is 11… and F is 15</span></div>
-<p>No need to calculate: just remember that <code>00</code> = lamp <b>off</b>, <code>80</code> = lamp at <b>half power</b> and <code>FF</code> = lamp at <b>full power</b> (it's the biggest 2-character number, like 99 for us).</p>
-<p><b>Taking a pair away from FF</b> is very easy: replace each digit with “F minus that digit”, counting along the list above. Example: FF − <code>3A</code> = <code>C5</code>, because F − 3 = C (15 − 3 = 12) and F − A = 5 (15 − 10 = 5).</p>
-<p>A color code sticks the settings of the 3 lamps together, always in the order <span class="r">red</span>, <span class="g">green</span>, <span class="b">blue</span>. Example: <code>#0000FF</code> = red off, green off, blue at full power → pure blue.</p>`,
-  enigme: `<p>The elves had left some instructions… and the Ker added to them:</p>
-<div class="note">
-<p>📘 <b>Machine instructions</b></p>
-<p>A color code = <b>3 pairs</b> of characters: <span class="r">Red</span>, <span class="g">Green</span>, <span class="b">Blue</span>. Each pair goes from <code>00</code> (light off) to <code>FF</code> (light at full power). The machine mixes <b>light</b>, not paint.</p>
-<p>✏️ <i>New setting: every pair is inverted. The machine paints <b>FF minus</b> what you type. You type <code>00</code> → it paints <code>FF</code>. You type <code>FF</code> → it paints <code>00</code>. Icy kisses. — The Ker</i></p>
-</div>
-<p>Urgent order: an <b>ORANGE</b> bauble for the tree, which means <span class="r">red at full power</span>, <span class="g">green at half power</span> (<code>80</code>) and <span class="b">blue off</span>. Which code must you type so that the machine really paints it?</p>`,
-  widget: W.couleur(true),
-  reponses: ['11d9c66df32acc61307a1733c8b7894db9469a3f448a585da7510f6b334496c2'],
+  histoire: `<p>In the Paint Workshop, the Ker has wiped every setting of the machine that paints the tree baubles: they all come out <b>grey</b>! To restart it, you have to give it the right <b>color code</b>.</p>`,
+  cours: `<p>Look at your screen up close (with a magnifying glass, it's even better): it's made of millions of tiny dots, the <b>pixels</b>. Each pixel holds <b>3 tiny lamps</b>: a <span class="r">red</span> one, a <span class="g">green</span> one and a <span class="b">blue</span> one. By turning them up or down, the screen makes every color.</p>
+<p>⚠️ Here we're mixing <b>light</b>, not paint: the rules aren't the ones from your poster paints! Here's what you get with the lamps at full power:</p>
+<div class="defilement"><table class="tableau compact">
+<tr><th>Lamps on</th><th>Color you get</th></tr>
+<tr><td><span class="r">red</span> + <span class="g">green</span></td><td>🟡 <b>yellow</b></td></tr>
+<tr><td><span class="r">red</span> + <span class="b">blue</span></td><td>🟣 <b>magenta</b> (pinky purple)</td></tr>
+<tr><td><span class="g">green</span> + <span class="b">blue</span></td><td>🩵 <b>cyan</b> (sky blue)</td></tr>
+<tr><td>all three</td><td>⚪ <b>white</b></td></tr>
+<tr><td>none</td><td>⚫ <b>black</b></td></tr>
+</table></div>
+<p>To set the lamps, the computer uses a <b>color code</b> of 3 pairs of characters, always in the order <span class="r">red</span>, <span class="g">green</span>, <span class="b">blue</span>. No need to calculate: <code>00</code> = lamp <b>off</b> and <code>FF</code> = lamp at <b>full power</b>.</p>
+<p>Examples: <code>#0000FF</code> = red off, green off, blue at full power → <b>blue</b>. And <code>#FF00FF</code> = red at full power, green off, blue at full power → <b>magenta</b>.</p>`,
+  enigme: `<p>Today's order is pinned on the machine:</p>
+<blockquote class="note">🎄 “A nice shiny <b>YELLOW</b> bauble for the top of the tree!” <br><i>— The decorator elves</i></blockquote>
+<div class="rappel">📌 <b>Reminder</b>: a color code = 3 pairs, in the order <span class="r">Red</span>, <span class="g">Green</span>, <span class="b">Blue</span>. <code>00</code> = lamp off, <code>FF</code> = lamp at full power.</div>
+<p>Work out the right code using the little lesson, then check it: the machine will paint the test bauble. <b>Which code makes a yellow bauble?</b></p>`,
+  widget: W.couleur(),
+  reponses: ['67bc6c9e0281772c053b894fec941c34e8e09f1a25c618442013a3114b28d6b9', '566f54f819dabdb3f4c66f13bee24db3df0b00a635270a90077e4c8a530512e4'],
   placeholder: '#RRGGBB',
   indices: [
-    'First write the code of the orange you want (red FF, green 80, blue 00), then invert each pair. Check with the test bauble: it shows what the machine really paints.',
-    'To invert a pair, replace each digit with F minus that digit: F → 0, 8 → 7, 0 → F. So FF → 00, 80 → 7F, 00 → FF.',
+    'Look at the table in the little lesson: with light, yellow comes from switching on red and green.',
+    'For yellow: red at full power, green at full power, blue off. Write the pair for each lamp (FF = full power, 00 = off), in the order red, green, blue.',
   ],
-  lecon: `<p>You had to type <code>#007FFF</code>: the tampered machine paints FF − 00 = <span class="r">FF</span>, FF − 7F = <span class="g">80</span> and FF − FF = <span class="b">00</span>… which is the orange <code>#FF8000</code> that was ordered!</p>
-<p>The inverse of a color is called its <b>negative</b>, like on old photo film: orange turns sky blue, green turns pink. Every drawing program has an “Invert colors” button that does exactly this calculation.</p>
-<p>When you mix light, red + green = <b>yellow</b>, and red + a little green = <b>orange</b>! (With paint, you'd get something brownish: light mixing is <i>additive</i>, paint mixing is <i>subtractive</i>.) This 3-lamp system is called <b>RGB</b>.</p>
-<p>Each lamp has 256 levels (one byte, like on day 1!). In hexadecimal, the first character counts “bundles of 16”: <code>FF</code> = 15 × 16 + 15 = <b>255</b>, <code>80</code> = 8 × 16 = 128 and <code>7F</code> = 7 × 16 + 15 = 127. And 128 + 127 = 255: a pair and its negative always add up to FF.</p>
-<p>256 × 256 × 256 = <b>16,777,216</b> possible colors!</p>
+  lecon: `<p>You had to type <code>#FFFF00</code>: <span class="r">red at full power</span>, <span class="g">green at full power</span>, <span class="b">blue off</span>. Surprising, isn't it? With paint, red + green would make brown; with light, it makes <b>yellow</b>!</p>
+<p>It's called <b>additive</b> mixing for light (you add lights: it gets brighter, all the way to white) and <b>subtractive</b> mixing for paint (you mix pigments: it gets darker). This 3-lamp system is called <b>RGB</b>.</p>
+<p>The codes are written in <b>hexadecimal</b>: you count with 16 digits, 0 to 9 then A, B, C, D, E, F. <code>FF</code> is worth 255, the biggest number with 2 characters (like 99 for us). So each lamp has 256 levels, one byte just like on day 1! And 256 × 256 × 256 = <b>16,777,216</b> possible colors.</p>
 <h4>🌍 In real life</h4>
 <ul>
 <li>Every website uses these codes: the gold of this page's star is written <code>#F5C542</code> in its code.</li>
-<li>Hold a magnifying glass (or a drop of water) close to a screen: you'll see the little red, green and blue lights!</li>
+<li>Hold a magnifying glass (or a drop of water) up to a screen: you'll see the little red, green and blue lights!</li>
 </ul>`,
   fragment: [2, '01010101'],
 },
@@ -209,39 +222,53 @@ const JOURS = [
   emoji: '🔒',
   concept: 'Logic and logic gates',
   givrin: {
-    ricane: "Five switches, one circuit, and me in the middle. Touch the wrong wire and we'll laugh. Mostly me.",
+    ricane: "I rewired the Storeroom alarm. Now it rings when an elf walks in with a badge… and stays quiet when I walk in. Handy, right?",
     piques: [
       "Bzzzt! Wrong. Can you smell burning? That's your reasoning.",
       "NOT, NOT and NOT again. It's my favourite logic gate.",
-      "Keep trying at random. A monkey would get there too… in a few million years.",
+      "Keep plugging things in at random. A monkey would get there too… someday.",
     ],
-    fuite: "The current's flowing?! Stop, it tickles… it sizzles… I'm short-circuiting!",
+    fuite: "The alarm rings exactly when it should?! Stop, it tickles… it sizzles… I'm short-circuiting!",
   },
-  chrono: 900,
-  histoire: `<p>In the basement, the armoured door of the Toy Storeroom is protected by an <b>electronic circuit</b>. The Ker has rewired it: now <b>five switches</b> (A to E) send current through <b>five logic gates</b>. All five must be on at the same time for the star to light up and the door to open.</p>`,
-  cours: `<p>To make decisions, a computer uses billions of <b>logic gates</b>. A logic gate receives one or two signals, each one <b>on (1)</b> or <b>off (0)</b>, and lets only one signal out, following a very simple rule. You already use these rules every day without knowing it:</p>
+  histoire: `<p>In the basement, the Toy Storeroom is protected by an <b>anti-Ker alarm</b> wired to four sensors. But the Ker rewired everything: the alarm rings when it shouldn't, and stays silent when it should be screaming!</p>
+<p>The elves found the original rule, written on the box: it's up to you to rewire the four <b>logic gates</b>… and to <b>test</b> your circuit before approving it.</p>`,
+  cours: `<p>To make decisions, a computer uses billions of <b>logic gates</b>. A gate receives signals, each one <b>on (1)</b> or <b>off (0)</b>, and lets a single one out:</p>
 <div class="defilement"><table class="tableau">
 <tr><th>Gate</th><th>It's on if…</th><th>In everyday life</th></tr>
 <tr><td><b>AND</b></td><td class="gauche"><b>both</b> inputs are on</td><td class="gauche">I have my ticket AND the bus is here → I get on.</td></tr>
-<tr><td><b>OR</b></td><td class="gauche"><b>at least one</b> input is on (or both)</td><td class="gauche">Someone rings at the front door OR the back door → the bell rings.</td></tr>
-<tr><td><b>NOT</b></td><td class="gauche">its input is <b>off</b>: it does the opposite</td><td class="gauche">It's NOT daytime → the night light comes on.</td></tr>
-<tr><td><b>XOR</b></td><td class="gauche"><b>exactly one</b> of the two inputs is on (not both)</td><td class="gauche">On the menu: cheese OR dessert, but not both!</td></tr>
+<tr><td><b>OR</b></td><td class="gauche"><b>at least one</b> input is on</td><td class="gauche">Someone rings at the front OR the back → the bell rings.</td></tr>
+<tr><td><b>NOT</b></td><td class="gauche">its input is <b>off</b>: it does the opposite</td><td class="gauche">It is NOT daytime → the night light comes on.</td></tr>
 </table></div>
-<p>Just like in maths, you work out what's <b>in brackets</b> first: in <code>(NOT A) OR C</code>, you look at NOT A first, then do the OR with C.</p>`,
-  enigme: `<p>Find the <b>only</b> position of the switches that turns on all five gates. There are 32 possible positions: <b>reason it out</b> instead of trying them all, a real engineer reads the circuit! Tip: start with the gate that tells you the most.</p>`,
-  widget: W.portes(),
+<p>A plain <b>wire</b> simply lets the signal through unchanged. By plugging gates one after another, you can turn any sentence into a circuit: “it's raining AND I do NOT have an umbrella” = <code>rain AND (NOT umbrella)</code>.</p>
+<p>Engineers never guess: they <b>test</b> every possible situation. With 4 sensors that can each be 0 or 1, there are 2 × 2 × 2 × 2 = <b>16</b> of them.</p>`,
+  enigme: `<div class="note">
+<p>🔔 <b>The alarm rule</b> (written on the box)</p>
+<p>“The alarm must ring if <b>the door is open without an elf badge</b>, OR if <b>the window is open at night</b>.”</p>
+</div>
+<p>Click gates P1 to P4 to change their type, and the sensors to watch the current flow. When you think you've got it, run the <b>16 tests</b>: if your alarm reacts like the rule in all 16 situations, the Storeroom is saved!</p>
+<div class="rappel">🔋 The tester runs on batteries: <b>each round of tests counts as one attempt</b>. Think first, one part at a time, and check by hand with the sensors before testing!</div>`,
+  widget: W.circuit({
+    titre: 'The anti-Ker alarm circuit',
+    entrees: [
+      { k: 'A', emoji: '🚪', nom: 'door open' },
+      { k: 'B', emoji: '🪪', nom: 'elf badge' },
+      { k: 'C', emoji: '🪟', nom: 'window open' },
+      { k: 'D', emoji: '🌙', nom: "it's night" },
+    ],
+    depart: ['fil', 'OU', 'OU', 'ET'],
+    attendu: tableAlarme(),
+  }),
   indices: [
-    'Start with P2: it contains “NOT D”, so D must be off. With D off, what do you need to switch on P4?',
-    'D = 0 forces E = 1 (for P4). P5 then forbids A being on: A = 0. So for P2 you need C = 1. Only B is left, and P3 decides it.',
+    'Split the rule into two parts. “Door open WITHOUT a badge” is: A AND (NOT B). So P1 must invert the badge, and P2 connects the door to that “no badge”.',
+    'Do the same with the 2nd part: “window open at night” needs BOTH at the same time (C and D): which gate for P3? Finally, the alarm rings if the 1st part OR the 2nd is true: that\'s P4\'s job.',
   ],
-  lecon: `<p>The solution was <b>A = 0, B = 0, C = 1, D = 0, E = 1</b>… the only one out of 32 possible positions! The reasoning: P2 requires D = 0; then P4 needs E = 1; P5 forbids switching on A together with E, so A = 0; P2 then asks for C = 1; finally P3 wants B to be different from C: B = 0.</p>
-<p>You worked like a real engineer: start from what is <b>certain</b>, then draw the consequences one by one. That's called <b>deduction</b>.</p>
-<p>AND, OR and NOT are called <b>logic gates</b>. They follow <b>Boolean algebra</b>, invented by George Boole in 1854… almost 100 years before the first computer!</p>
-<p>Inside a processor, each gate is built from <b>transistors</b>: tiny switches controlled by electricity. By combining gates, you can build a circuit that adds two binary numbers, then a calculator, then… a whole computer.</p>
+  lecon: `<p>The right circuit was: <b>P1 = NOT</b> (no badge), <b>P2 = AND</b> (door open and no badge), <b>P3 = AND</b> (window open and night), <b>P4 = OR</b> (one or the other). As a formula: <code>(A AND NOT B) OR (C AND D)</code>.</p>
+<p>You did exactly what an engineer does: turn a sentence into <b>logic</b>, then <b>test</b> every situation. AND, OR and NOT gates follow <b>Boolean algebra</b>, invented by George Boole in 1854… almost 100 years before the first computer!</p>
+<p>In a processor, every gate is made of <b>transistors</b>, tiny switches controlled by electricity. By combining gates, you build a circuit that adds two numbers, then a calculator, then… a whole computer.</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>Your phone's processor contains <b>billions of transistors</b>, each smaller than a virus.</li>
-<li>The same words are used to search the web or a database: “cats AND dogs”, “NOT expensive”…</li>
+<li>Programmers write <b>automated tests</b>: thousands of little situations replayed after every change, to make sure nothing breaks. Exactly like your 16-test table!</li>
+<li>The processor in your phone contains <b>billions of transistors</b>, each one smaller than a virus.</li>
 <li>In Minecraft, “redstone” lets you build real logic gates… and even entire computers!</li>
 </ul>`,
   fragment: [11, '01000111'],
@@ -254,37 +281,36 @@ const JOURS = [
   emoji: '🎁',
   concept: 'Sorting algorithms',
   givrin: {
-    ricane: "I've siphoned off the sleigh's fuel. There's exactly enough left for a genius. Not for you.",
+    ricane: "I've scratched off every label and frozen the scales. They'll weigh just enough for someone clever. Not for you.",
     piques: [
-      "Out of fuel! The sleigh stays in the garage and the children cry. Delicious.",
+      "The sleigh is tilting! It stays in the garage and the children cry. Delicious.",
       "You swap parcels the way you'd shuffle cards: at random, and losing.",
-      "Out of fuel again! I'll end up selling you some… at a very, very steep price.",
+      "Wrong again! I'll end up selling you some weighings… at a very, very steep price.",
     ],
-    fuite: "All sorted with fuel to spare?! I'm off, before you pack me in a box too!",
+    fuite: "All sorted without even seeing the weights?! I'm off, before you pack me in a box too!",
   },
-  chrono: 900,
-  histoire: `<p>In the Sleigh Garage, the gifts must be loaded <b>from lightest to heaviest</b>. But the conveyor belt is half frozen: the only thing you can do is <b>swap two neighboring parcels</b>. And every swap burns precious sleigh fuel…</p>`,
-  cours: `<p>An <b>algorithm</b> is a <b>precise method</b>, step by step, for solving a problem. A cooking recipe or the instructions for flat-pack furniture are algorithms!</p>
-<p>There are often several methods that give the same result… but some are much faster than others. So computer scientists are always looking for the one that needs <b>as few operations as possible</b>.</p>
-<p>Here, only one operation is allowed: <b>swapping two neighboring parcels</b>, with the <b>⇄</b> button between them. Every swap costs fuel: think before you click!</p>`,
-  enigme: `<p>Sort the parcels from lightest (left) to heaviest (right) in <b>14 swaps maximum</b>: that's the minimum possible, not one more! Careful: the Ker has slipped two parcels that weigh <b>exactly the same</b> into the row…</p>`,
+  histoire: `<p>In the Sleigh Garage, the gifts must be loaded onto the sleigh <b>from lightest to heaviest</b>. But the conveyor belt is half frozen: the only thing you can do is <b>swap two neighboring parcels</b>. And the Ker has scratched off every label: <b>there's no way to read the weights</b>!</p>`,
+  cours: `<p>An <b>algorithm</b> is a <b>precise method</b>, step by step, for solving a problem. A recipe or the instructions for flat-pack furniture are algorithms!</p>
+<p>To sort things from smallest to biggest, there's a very simple method called <b>bubble sort</b>: you go along the row from left to right, and whenever two neighbors are in the wrong order, you swap them. The biggest one then “rises” all the way to the end, like a bubble in lemonade. Then you start again with the others.</p>
+<p>Example with 3 parcels <code>3 kg · 1 kg · 2 kg</code>: swap 3 and 1 → <code>1 · 3 · 2</code>, then 3 and 2 → <code>1 · 2 · 3</code>. Sorted in 2 swaps!</p>
+<p>Here, only one move is allowed: <b>swapping two neighboring parcels</b>, with the <b>⇄</b> button between them. And since the labels can't be read, you first compare them with the <b>scales ⚖️</b>.</p>`,
+  enigme: `<p>Sort the parcels from lightest (left) to heaviest (right), then <b>load the sleigh</b>. The weights are hidden: between two neighbors, click <b>⚖️</b> to find out which one is heavier, and <b>⇄</b> to swap them.</p>
+<div class="rappel">📌 The sign <b class="signe-tri mauvais">&gt;</b> means: the parcel on the left is <b>heavier</b>, so swap them. The sign <b class="signe-tri bon">&lt;</b>: they're in the right order. A weighing is remembered. The scales are half frozen: only <b>13 weighings</b>, which is enough if you follow the method from the little lesson without weighing at random.</div>`,
   widget: W.tri([
-    { emoji: '🧸', poids: 5 }, { emoji: '🎈', poids: 2 }, { emoji: '🚂', poids: 7 }, { emoji: '📚', poids: 3 },
-    { emoji: '🛷', poids: 8 }, { emoji: '🎁', poids: 3 }, { emoji: '🪀', poids: 1 }, { emoji: '🎸', poids: 6 },
-  ], 14),
+    { emoji: '🧸', poids: 4 }, { emoji: '🎈', poids: 1 }, { emoji: '🚂', poids: 6 },
+    { emoji: '📚', poids: 3 }, { emoji: '🛷', poids: 5 }, { emoji: '🎁', poids: 2 },
+  ], 13),
   indices: [
-    'Before clicking, count the pairs in the wrong order (a heavier parcel somewhere to the left of a lighter one): that is the minimum number of swaps. Never swap two parcels that are already in order… nor two parcels of the same weight!',
-    'Bubble sort: go along the row from left to right and swap every pair where the heavier one is on the left. The heaviest “bubbles up” to the end. Then start again, never swapping the two 3 kg parcels with each other.',
+    'Do it like bubble sort: weigh the 1st and 2nd parcels; if the sign is > (the one on the left is heavier), swap them. Then weigh the 2nd and 3rd, and so on to the end of the row.',
+    'After one full pass, the heaviest has reached the far right: start again from the left. It\'s sorted when every sign between neighbors is a green <.',
   ],
-  lecon: `<p>You've just used <b>bubble sort</b>: the heavy parcels “bubble up” to the right like bubbles in lemonade.</p>
-<p>Why 14 swaps? There were exactly 14 <b>inversions</b>: 14 pairs of parcels in the wrong order (for example 5 kg placed before 2 kg). Swapping two neighbors fixes at most one inversion: you can't do better!</p>
-<p>And the two 3 kg parcels? They are never “in the wrong order” compared with each other: swapping them fixes no inversion at all. That was the Ker's trap: fuel thrown out of the window!</p>
-<p>The problem: for 1,000 gifts, bubble sort can need nearly <b>500,000 swaps</b>. Computer scientists invented much smarter sorts, like <b>merge sort</b>: split the pile in two, sort each half, then merge them. For 1,000 gifts: only about <b>10,000 operations</b>.</p>
-<p>Counting how many operations an algorithm needs is called studying its <b>complexity</b>. It's one of the big questions in computer science.</p>
+  lecon: `<p>You've just used <b>bubble sort</b>… without even seeing the weights! The heavy parcels “rise” to the right like bubbles in lemonade.</p>
+<p>That's exactly how a computer sorts: it doesn't “see” the whole row at once, it <b>compares two items at a time</b>. Here, it took <b>8 swaps</b> (there were 8 pairs of parcels in the wrong order) and about a dozen weighings.</p>
+<p>The problem: for 1,000 gifts, bubble sort can take nearly <b>500,000 swaps</b>. Computer scientists have invented much smarter sorts, like <b>merge sort</b>: cut the pile in two, sort each half, then merge them. For 1,000 gifts: only about <b>10,000 operations</b>.</p>
 <h4>🌍 In real life</h4>
 <ul>
 <li>Sorting is everywhere: search engine results, your news feed, your playlist, your contacts…</li>
-<li>Sorting algorithms are so important that they are taught in every computer science school in the world.</li>
+<li>Sorting algorithms are so important that they're taught in every computer science school in the world.</li>
 </ul>`,
   fragment: [23, '01010100'],
 },
@@ -296,7 +322,7 @@ const JOURS = [
   emoji: '🏠',
   concept: 'Binary search',
   givrin: {
-    ricane: "A million houses, one waiting chimney, and the sun rising soon. I adore races that are lost in advance.",
+    ricane: "A hundred houses, one waiting chimney, and the sun rising soon. I adore races that are lost in advance.",
     piques: [
       "Wrong! The gift will end up at a dentist who hates Christmas.",
       "Guessing at random? Me too: I throw icicles at the reindeer.",
@@ -304,28 +330,27 @@ const JOURS = [
     ],
     fuite: "Found it in so few tries?! You cut everything in half… I'm off before you cut me too!",
   },
-  chrono: 900,
-  histoire: `<p>In the Observatory, the radio is crackling: the Ker has breathed on the sleigh's GPS! Santa is flying over the longest street in the world, Chimney Avenue: <b>a million houses</b>, numbered from 1 to 1,000,000. Only one is waiting for its gift tonight. The radio can only tell you whether the right house has a <b>higher</b> or <b>lower</b> number than the one you suggest.</p>`,
+  histoire: `<p>In the Observatory, the radio crackles: the Ker has breathed on the sleigh's GPS! Santa is flying over Chimney Avenue: <b>100 houses</b>, numbered from 1 to 100. Only one is waiting for its gift tonight. The radio can only tell you whether the right house has a <b>higher</b> or <b>lower</b> number than the one you suggest.</p>`,
   cours: `<p>You probably know the “higher or lower” game: someone thinks of a number, you suggest one, and they answer “higher” or “lower”.</p>
-<p>The simplest method is to try the numbers one by one: 1, 2, 3… It always works in the end, but with a million houses it could take up to <b>a million tries</b>!</p>
-<p>With only 20 tries, you have to be much smarter: every answer should let you <b>rule out as many houses as possible</b> in one go. Before each try, ask yourself: “Which number will rule out the most houses, whatever the answer?”</p>
-<p>Example with 100 houses: if you suggest 10 and the answer is “higher”, you've only ruled out 10 houses. If the answer is “lower”, you've ruled out 90… but you can't count on luck!</p>`,
-  enigme: `<p>Find the right house in <b>20 tries at most</b>, before sunrise. The house changes every game: luck won't be enough, you need a <b>method</b>… and precision. 20 tries is just barely enough, as long as you don't waste a single one!</p>`,
-  widget: W.dichotomie(1000000, 20),
+<p>The simplest method is to try the numbers one by one: 1, 2, 3… It always works in the end, but with 100 houses, it could take up to <b>100 tries</b>!</p>
+<p>The clever method: always suggest the number <b>in the middle</b>. Whatever the answer, you get rid of <b>half</b> of the possibilities in one go!</p>
+<p>Example with 20 houses: you suggest 10, the answer is “higher”. Houses 11 to 20 are left: you suggest the middle, 15. And so on…</p>`,
+  enigme: `<p>Find the right house in <b>7 tries at most</b>, before sunrise. The house changes every game.</p>
+<div class="rappel">📌 7 tries is just enough… as long as you <b>always aim for the middle</b> of the houses still possible (the golden zone). Guess at random, and the sun will rise first!</div>`,
+  widget: W.dichotomie(100, 7),
   indices: [
-    'Start with house 500,000: whatever the answer, you rule out half the houses in one go.',
-    'Always aim for the EXACT middle of the houses still possible (the golden zone): (lowest + highest) ÷ 2. For example, if houses 500,001 to 1,000,000 are left, try 750,000. A try that is only “roughly in the middle” can cost you the game!',
+    'Start with house 50: whatever the answer, you get rid of half the houses in one go.',
+    'Always aim for the middle of the houses still possible (the golden zone). For example, if houses 51 to 100 are left, try 75.',
   ],
   lecon: `<p>By always aiming for the middle, you get rid of <b>half the houses</b> with every try:</p>
-<div class="schema"><code>1,000,000 → 500,000 → 250,000 → 125,000 → 62,500 → 31,250 → 15,625 → 7,813 → 3,907 → 1,954 → 977 → 489 → 245 → 123 → 62 → 31 → 16 → 8 → 4 → 2 → 1</code></div>
-<p>20 tries are always enough, because 2<sup>20</sup> = 1,048,576, which is just over a million. There was almost no margin: one badly placed try, and the sun came up! That's <b>binary search</b> (“cut in two”).</p>
-<p>The crazy part: for <b>a billion</b> houses, you'd only need <b>30 tries</b>. Checking them one by one could take up to a billion…</p>
+<div class="schema"><code>100 → 50 → 25 → 13 → 7 → 4 → 2 → 1</code></div>
+<p><b>7 tries</b> are always enough for 100 houses! It's called <b>binary search</b> (“cutting in two”).</p>
+<p>The craziest part: for <b>a million</b> houses, you'd only need <b>20 tries</b>, and for a billion, <b>30</b>. Trying them one by one, you could need up to a billion…</p>
 <p>⚠️ But careful: it only works if the houses are <b>in order</b>. That's why sorting (day 6) is so important!</p>
 <h4>🌍 In real life</h4>
 <ul>
 <li>It's the natural way to look up a word in a paper dictionary.</li>
 <li>Databases find one piece of information among billions in a few milliseconds thanks to this idea.</li>
-<li>Developers use the <code>git bisect</code> tool to find, by binary search, the change that introduced a bug.</li>
 </ul>`,
   fragment: [20, '01001110'],
 },
@@ -345,38 +370,35 @@ const JOURS = [
     ],
     fuite: "The shortest path? I'm taking it… to run away!",
   },
-  chrono: 900,
-  histoire: `<p>In the Map Room, the big map of the delivery round is pinned to the wall. Santa has to deliver an urgent gift to <b>Lea's House</b>. On the map, each road shows its flying time in minutes. The reindeer are exhausted: you absolutely need the <b>fastest</b> route… and the Ker has stretched a red thread across the map to whisper a “shortcut” to you.</p>`,
-  cours: `<p>A map like this one, with places connected by roads, is what computer scientists call a <b>graph</b>. Santa can <b>only fly along the roads drawn</b>, and each road shows its flying time in minutes.</p>
-<p>The length of a trip is the <b>sum</b> of the times of all the roads you take. For example, if a 3-min road goes from the Farm to the Bridge, then a 4-min road from the Bridge to the Church, the trip Farm → Bridge → Church takes 3 + 4 = <b>7 minutes</b>.</p>
-<p>To find the fastest route, you have to compare the different possible paths… without forgetting any!</p>`,
-  enigme: `<p>Click the places, one by one, to draw the route from the <b>North Pole</b> to <b>Lea's House</b>. Santa will only accept the shortest route in time. Don't trust the number of steps, nor the Ker's advice!</p>`,
+  histoire: `<p>In the Map Room, the big map of Santa's round is pinned to the wall. Santa has to deliver an urgent gift to <b>Lea's House</b>. On the map, each road shows its flying time in minutes. The reindeer are tired: you need the <b>fastest</b> route… and the Ker has stretched a red thread across the map to suggest a “shortcut”.</p>`,
+  cours: `<p>A map like this one, with places linked by roads, is what computer scientists call a <b>graph</b>. Santa can only fly <b>along the roads drawn</b>, and each road shows its flying time in minutes.</p>
+<p>The length of a trip is the <b>sum</b> of the times of all the roads taken. For example, if a 3-minute road goes from the Farm to the Bridge, then a 4-minute road from the Bridge to the Church, the trip Farm → Bridge → Church takes 3 + 4 = <b>7 minutes</b>.</p>
+<p>To find the fastest route, just compare the different possible paths. Careful: a path with few steps isn't always the shortest!</p>`,
+  enigme: `<p>Click the places, one by one, to draw the route from the <b>North Pole</b> to <b>Lea's House</b>. Santa will only accept the fastest route.</p>
+<div class="rappel">📌 The sleigh doesn't show the total time: <b>add up</b> the minutes written on the roads of each route yourself, and compare before you set off.</div>`,
   widget: W.graphe(
     {
       A: { nom: 'North Pole', emoji: '🎅', x: 60, y: 190, dxNom: 6 },
-      B: { nom: 'Frozen Lake', emoji: '🧊', x: 170, y: 70 },
-      C: { nom: 'Forest', emoji: '🌲', x: 170, y: 310 },
-      D: { nom: 'Trapper\'s Hut', emoji: '🛖', x: 290, y: 190 },
-      E: { nom: 'Reindeer Village', emoji: '🦌', x: 400, y: 335 },
-      F: { nom: 'Windmill', emoji: '🌬️', x: 330, y: 60 },
-      G: { nom: 'Frosty Peak', emoji: '🏔️', x: 470, y: 70 },
-      H: { nom: 'Ice Bridge', emoji: '🌉', x: 455, y: 220, dxNom: -38 },
-      I: { nom: 'Lea\'s House', emoji: '🏡', x: 560, y: 170, dxNom: -10 },
+      B: { nom: 'Frozen Lake', emoji: '🧊', x: 220, y: 80 },
+      C: { nom: 'Forest', emoji: '🌲', x: 220, y: 310 },
+      D: { nom: "Trapper's Hut", emoji: '🛖', x: 360, y: 200 },
+      E: { nom: 'Frosty Peak', emoji: '🏔️', x: 430, y: 70 },
+      I: { nom: "Lea's House", emoji: '🏡', x: 550, y: 200, dxNom: -10 },
     },
-    [['A', 'B', 3], ['A', 'C', 4], ['A', 'D', 7], ['B', 'D', 3], ['B', 'F', 6], ['C', 'D', 4], ['C', 'E', 5], ['D', 'F', 2], ['D', 'H', 6], ['D', 'E', 2], ['E', 'H', 2], ['F', 'G', 3], ['G', 'I', 6], ['G', 'H', 2], ['H', 'I', 4], ['E', 'I', 9]],
+    [['A', 'B', 3], ['A', 'C', 2], ['B', 'D', 2], ['C', 'D', 5], ['B', 'E', 6], ['E', 'I', 2], ['D', 'I', 3], ['C', 'I', 9]],
     'A', 'I'
   ),
   indices: [
-    'The route with the fewest steps isn\'t necessarily the fastest… and neither is the shortest first road! You have to compare complete routes.',
-    'Work out, for each place, the minimum time from the North Pole, starting with the closest places. Example: the Trapper\'s Hut is 7 min away directly… but only 3 + 3 = 6 min via the Frozen Lake. Do the same for the Village, then the Bridge, then Lea\'s House.',
+    'Add up the minutes of each route and compare. Watch out: the shortest road at the start (towards the Forest) doesn\'t necessarily lead to the fastest route!',
+    "Compare these three routes: Frozen Lake → Trapper's Hut → House, Forest → Trapper's Hut → House, and the Ker's red thread, the direct road Forest → House.",
   ],
-  lecon: `<p>The fastest route was <b>North Pole → Frozen Lake → Trapper's Hut → Reindeer Village → Ice Bridge → Lea's House</b>: 3 + 3 + 2 + 2 + 4 = <b>14 minutes</b>, in 5 steps. The traps were all a minute longer or more: straight to the Hut (7 + 2 + 2 + 4 = 15), via the Forest and the Bridge (4 + 5 + 2 + 4 = 15)… and the Ker's red thread, via the Forest and the direct road from the Village: 4 + 5 + 9 = <b>18 minutes</b>!</p>
-<p>To a computer scientist, this map is a <b>graph</b>: <b>vertices</b> (the places) connected by <b>edges</b> (the roads), each with a <b>weight</b> (the time).</p>
-<p>To find the shortest path, we use <b>Dijkstra's algorithm</b>. The idea: start from the departure point and work out, step by step, the minimum time to reach each place, always dealing with the closest place first. Edsger Dijkstra came up with it in 1956… in 20 minutes, on a café terrace in Amsterdam!</p>
+  lecon: `<p>The fastest route was <b>North Pole → Frozen Lake → Trapper's Hut → Lea's House</b>: 3 + 2 + 3 = <b>8 minutes</b>. Through the Forest, the first road is shorter (2 min)… but the rest is costly: 2 + 5 + 3 = 10 minutes. And the Ker's red thread (Forest then the direct road): 2 + 9 = <b>11 minutes</b>!</p>
+<p>To a computer scientist, this map is a <b>graph</b>: <b>vertices</b> (the places) linked by <b>edges</b> (the roads), each with a <b>weight</b> (the time).</p>
+<p>To find the shortest path on a really big map, we use <b>Dijkstra's algorithm</b>. The idea: start from the departure point and work out, step by step, the minimum time to reach each place. Edsger Dijkstra came up with it in 1956… in 20 minutes, on a café terrace in Amsterdam!</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>Your GPS does exactly this, on a graph of millions of roads.</li>
-<li>On the Internet, “routers” choose the path of your data with similar algorithms.</li>
+<li>Your GPS does exactly that, on a graph of millions of roads.</li>
+<li>On the Internet, “routers” choose the path your data takes with similar algorithms.</li>
 <li>In video games, characters find their way with a variant called A* (“A star”).</li>
 </ul>`,
   fragment: [17, '01001101'],
@@ -387,52 +409,64 @@ const JOURS = [
   jour: 9, piece: piece(9), particules: particules(9), couleurs: couleurs(9),
   univers: 'The Ice Cellar',
   emoji: '❄️',
-  concept: 'Recursion',
+  concept: 'Algorithms and loops (programming a robot)',
   givrin: {
-    ricane: "A snowflake in a snowflake in a snowflake… Your brain will freeze by step 2.",
+    ricane: "I froze your robot elf. It only obeys a program now… and you've never programmed, have you? Hee hee.",
     piques: [
-      "Wrong! You've just measured your failure: it's infinite.",
-      "Start again. And again. And again… See? That's recursion.",
-      "Even my reflection in my reflection in my reflection is laughing at you.",
+      "Boom! Your robot just kissed an ice block. It's almost romantic.",
+      "Wrong! Even a blindfolded penguin would find the sleigh.",
+      "Repeat after me: I… can't… program. See? You can do loops too!",
     ],
-    fuite: "You found the way out of my loop?! Impossible… impossi… impo…",
+    fuite: "It picked everything up?! With so few lines?! I'm going back to my igloo, and I'm locking the door!",
   },
-  chrono: 900,
-  histoire: `<p>Deep in the Ice Cellar, the Snowflake Master makes every snowflake with a single magic rule, which he repeats over and over…</p>`,
-  cours: `<p>A <b>segment</b> is simply a <b>straight line</b> joining two points. A triangle, for example, is made of 3 segments.</p>
-<p>The Master's rule isn't applied just once: at each new step, it's applied to <b>every</b> segment of the drawing, including the ones that were just created. The drawing gets more and more detailed… always with the same rule.</p>
-<p>A rule that applies to its own result, again and again, is called a <b>recursive</b> rule. It's like two mirrors facing each other: the image contains an image, which contains an image…</p>
-<p>The Master measures his snowflakes too. When you cut a segment into 3 equal parts, each piece is <b>3 times shorter</b>: a 30 cm segment gives 10 cm pieces. And the total length of an outline is simply the <b>number of segments × the length of one segment</b> (if they are all the same).</p>
-<p>To answer, there's no need to draw the next steps (there would be far too many lines!): instead, watch how the <b>number</b> of segments and their <b>length</b> change from one step to the next.</p>`,
-  enigme: `<div class="note">
-<p>❄️ <b>The Master's rule</b></p>
-<p>“Take each segment. Cut it into 3 equal parts. Replace the middle part with a point made of two segments.”</p>
-<p>At step 0, the snowflake is just a simple triangle, and each side is <b>243 cm</b> long.</p>
-</div>
-<p>Watch the first steps with the slider. To decorate the tree, the Master wants to lay a golden ribbon all along the outline of the <b>step 4</b> snowflake. <b>How much ribbon does he need, in centimeters?</b></p>`,
-  widget: W.koch(4),
-  reponses: ['6bf63f09896f65dab16105d6aff12f2a947c79bcd76082f32c16b6dda9abea79', 'ea874bb366254527ecc224b6c403e162cc188ec2abb96190b144db621393cdb7', 'd1ae83fef8653cd5fef25d76fb891d28576ed57a6015ef8db24f9ce0228cd0b2', '3053505e2ed70bb1cdbcc45def22bcaecbcfd02795466b8183d0a6708d132eb7', '0377f8c2cf2d27f3f993bf83411fa650bbbee66ce2b689d3337a5dd6929271b5'],
-  placeholder: 'Length in cm',
+  histoire: `<p>Deep in the Ice Cellar, the Ker scattered <b>four presents</b> across the ice, among the ice blocks. The only one who can fetch them is <b>the robot elf</b>… but she froze its remote control: now it only obeys a <b>program</b> written in advance.</p>`,
+  cours: `<p>A <b>program</b> is a list of instructions the machine carries out <b>in order</b>, one by one, without ever thinking for you. If you make a mistake, so does it!</p>
+<p>The robot elf knows three instructions (one per line):</p>
+<ul>
+<li><code>forward</code>: one square straight ahead, in the direction it's facing (<code>forward 3</code>: three squares);</li>
+<li><code>left</code> and <code>right</code>: it turns a quarter turn on the spot, without moving.</li>
+</ul>
+<p>And one magic instruction: the <b>loop</b>. Everything between <code>repeat</code> and <code>end</code> is repeated several times. For example, to go round a square:</p>
+<pre class="code">repeat 4
+  forward 2
+  right
+end</pre>
+<p>3 lines instead of 8! When a program doesn't work first time (that's normal!), you look at where the robot goes wrong, fix it, and run it again: that's <b>debugging</b>.</p>`,
+  enigme: `<p>Write a program so the robot picks up the <b>4 presents 🎁</b> and finishes <b>on the sleigh 🛷</b>, without crashing into an ice block 🧊. It starts at the bottom left, facing right.</p>
+<p>⚠️ The Ker froze almost all of its memory: your program can't be longer than <b>9 lines</b>. You can run it as many times as you like to test it.</p>`,
+  widget: W.robot({
+    titre: 'The ice of the Ice Cellar',
+    grille: [
+      '..#.C..',
+      '#..C.#.',
+      '..C...S',
+      '.C..#..',
+      'R.....#',
+    ],
+    maxLignes: 9,
+    exemple: "# One instruction per line (lines starting with # are ignored)\nforward\n",
+  }),
   indices: [
-    'Two things change at each step: the number of segments (each one is replaced by 4) and the length of each segment (3 times shorter). Work out both for step 4.',
-    'Step 4: 3 × 4 × 4 × 4 × 4 = 768 segments. Each segment is 243 ÷ 3 ÷ 3 ÷ 3 ÷ 3 = 3 cm long. Only one multiplication left!',
+    'Look where the presents are: they form a staircase! To go from one step to the next, the robot always makes the same little move: forward, left, forward, right. Put it in a loop.',
+    'repeat 4 / forward / left / forward / right / end: the robot has all 4 presents and faces right. You have 3 lines left to reach the sleigh (forward how far? then turn which way?).',
   ],
-  lecon: `<p>At step 4, the snowflake has 3 × 4 × 4 × 4 × 4 = <b>768 segments</b>, and each one is 243 ÷ 81 = <b>3 cm</b> long. So you need 768 × 3 = <b>2,304 cm</b> of ribbon: more than 23 meters! The starting triangle only needed 3 × 243 = 729 cm.</p>
-<p>At each step, the number of segments is multiplied by 4 and their length divided by 3: so the outline is multiplied by 4/3, a third more each time (729 → 972 → 1,296 → 1,728 → 2,304).</p>
-<p>This snowflake is called the <b>Koch snowflake</b> (1904). Its rule applies to itself: that's <b>recursion</b>. In programming, a recursive function is a function that <b>calls itself</b> on a smaller problem:</p>
-<pre class="code">function drawSegment(segment, step):
-    if step == 0:
-        draw the segment           ← stopping condition!
-    else:
-        cut into 4 small segments (with the point)
-        for each small segment:
-            drawSegment(small, step − 1)</pre>
-<p>The <b>stopping condition</b> is essential: without it, the function would call itself forever and the program would crash.</p>
-<p>Amazing fact: if you kept going forever, the snowflake would have an <b>infinite perimeter</b>… but an area that fits on a sheet of paper!</p>
+  lecon: `<p>A program that worked:</p>
+<pre class="code">repeat 4
+  forward
+  left
+  forward
+  right
+end
+forward 2
+right
+forward 2</pre>
+<p>Without the loop, it would have taken <b>19 lines</b>! Spotting what repeats is the heart of <b>algorithms</b>: a series of precise instructions to solve a problem. The word comes from Al-Khwarizmi, a scholar from Baghdad in the 9th century.</p>
+<p>And if your robot bumped into something once or twice before getting there: well done, you <b>debugged</b>. Even the best programmers spend more time testing and fixing than writing!</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>The mountains, clouds and trees in animated films and video games are often generated with recursive fractals.</li>
-<li>To find a file on your computer, the program explores a folder, then its subfolders, then their subfolders… recursively!</li>
+<li>Robot vacuum cleaners, warehouse robots and the Perseverance rover on Mars follow programs written in advance (Mars is too far for a remote control: an order takes up to 20 minutes to get there!).</li>
+<li>In <b>Scratch</b> (scratch.mit.edu), you program exactly like this, with “repeat” blocks.</li>
+<li>Your washing machine runs a program too: “repeat 30 times: turn left, turn right”…</li>
 </ul>`,
   fragment: [4, '01000001'],
 },
@@ -444,82 +478,69 @@ const JOURS = [
   emoji: '🍪',
   concept: 'Variables, loops and conditions',
   givrin: {
-    ricane: "I've reprogrammed the robot chef. It bakes biscuits… and throws some away whenever I feel like it.",
+    ricane: "I've reprogrammed the robot chef. It bakes cookies… and saves some for me whenever there are too many.",
     piques: [
       "Wrong! The robot burnt the batch. And your pride with it.",
       "You skipped a line. Robots never skip lines. That's why people prefer them.",
-      "Missed again. I'm eating a biscuit to your health. It tastes delicious… it tastes of your failure.",
+      "Missed again. I'm eating a cookie to your health. It tastes delicious… it tastes of your failure.",
     ],
-    fuite: "I can smell warm biscuits… I'm meeeelting!",
+    fuite: "I can smell warm cookies… I'm meeeelting!",
   },
-  chrono: 1200,
-  histoire: `<p>In Mrs. Claus's Kitchen, the robot chef bakes cookies by following a <b>program</b>. But the Ker slipped into its circuits and rewrote it… making sure to help itself along the way.</p>`,
-  cours: `<p>A <b>program</b> is a list of instructions that the computer follows to the letter, from top to bottom, without ever thinking for you. To read the robot's program, you need to know 4 things.</p>
-<p><b>1. The arrow <code>←</code></b> means “put this value in the box”. <code>cookies</code> is a box (called a <b>variable</b>) holding a number. Example:</p>
+  histoire: `<p>In Mrs. Claus's Kitchen, the robot chef bakes the cookies by following a <b>program</b>. But the Ker slipped into its circuits and rewrote it… making sure to help itself along the way.</p>`,
+  cours: `<p>A <b>program</b> is a list of instructions that the computer follows to the letter, from top to bottom, without ever thinking for you. To read the robot's program, you need to know 3 things.</p>
+<p><b>1. The arrow <code>←</code></b> means “put this value in the box”. <code>cookies</code> is a box (called a <b>variable</b>) that holds a number. Example:</p>
 <pre class="code">sweets ← 10
 sweets ← sweets + 5</pre>
-<p>The <code>sweets</code> box first holds 10, then 10 + 5 = <b>15</b>.</p>
-<p><b>2. <code>WHILE</code></b> means “repeat the <b>indented</b> lines just below, as long as it's true”. The condition is checked <b>before each round</b>: as soon as it's false, you stop repeating and move on. Example:</p>
-<pre class="code">sweets ← 1
-WHILE sweets &lt; 10:
+<p>The box <code>sweets</code> first holds 10, then 10 + 5 = <b>15</b>.</p>
+<p><b>2. <code>REPEAT 3 TIMES</code></b> means “do the <b>indented</b> lines just below 3 times in a row”. Each pass is called a <b>round</b> (this is called a <b>loop</b>).</p>
+<p><b>3. <code>IF</code></b> means “do the indented lines below <b>only if</b> it's true”. Otherwise, skip them.</p>
+<p>A full example:</p>
+<pre class="code">sweets ← 2
+REPEAT 3 TIMES:
     sweets ← sweets × 3
+    IF sweets > 10:
+        sweets ← sweets − 4
 DISPLAY sweets</pre>
-<p>1 → 3 → 9 → 27. After 27, the condition “27 &lt; 10” is false: the loop stops and the program displays <b>27</b> (not 9!).</p>
-<p><b>3. <code>IF</code> … <code>ELSE</code></b> means “if it's true, do the indented lines under IF; otherwise, do the ones under ELSE”. Only one of the two is done, never both. An <code>IF</code> on its own, without <code>ELSE</code>, does nothing when it's false.</p>
-<p><b>4. Quick reminders</b>: an <b>even</b> number splits into two with nothing left over (2, 4, 6…), an <b>odd</b> number doesn't (1, 3, 5…). A <b>multiple of 4</b> is a number in the 4 times table: 4, 8, 12, 16, 20…</p>`,
+<p>Round 1: 2 × 3 = 6 (not more than 10). Round 2: 6 × 3 = 18, more than 10 → 18 − 4 = 14. Round 3: 14 × 3 = 42 → 42 − 4 = 38. The program displays <b>38</b>.</p>`,
   enigme: `<p>Here is the robot chef's new program:</p>
 <pre class="code">cookies ← 3
-round ← 0
-WHILE cookies &lt; 60:
-    round ← round + 1
-    IF round is odd:
-        cookies ← cookies × 2
-    ELSE:
-        cookies ← cookies + round
-    IF cookies multiple of 4:
-        cookies ← cookies − 5
+REPEAT 5 TIMES:
+    cookies ← cookies × 2
+    IF cookies > 20:
+        cookies ← cookies − 10
 DISPLAY cookies</pre>
-<p class="petit">(That “− 5” is the Ker pinching 5 cookies every time the count lands in the 4 times table.)</p>
+<p class="petit">(That “− 10” is the Ker gobbling 10 cookies every time there are more than 20.)</p>
 <p><b>Which number will the robot display at the end?</b></p>
 <p class="petit">You can fill in this tracking table to help you (it's your rough work, it isn't marked).</p>`,
-  widget: W.tableauSuivi(['round', 'cookies after × 2 or + round', 'multiple of 4? (− 5)', 'cookies at end of round'], 10),
-  reponses: ['579f9b6fccd619b99dcfcc21f07e9388776a9860e45a7802f41d766051f9b582'],
+  widget: W.tableauSuivi(['round', 'cookies × 2', 'more than 20? (− 10)', 'cookies at end of round'], 5),
+  reponses: ['0f682726d71182328e89841c9fbec9494109b9162e63d576966243ab215dcb99', 'bd179ce9cc07d99a40ee2de2544808f34f1d16efa9c5d279c728a37da8cd29aa'],
   placeholder: 'Number displayed',
   indices: [
-    'Go line by line, exactly like the robot, and write down round and cookies each time. At the start: cookies = 3 and round = 0. Check the condition “cookies < 60” before each new round, never in the middle.',
-    'Round 1 (odd): 3 × 2 = 6, not in the 4 times table → 6. Round 2 (even): 6 + 2 = 8, a multiple of 4 → 8 − 5 = 3. Round 3: 3 × 2 = 6. Round 4: 6 + 4 = 10… Keep going until cookies reaches 60 or more at the end of a round!',
+    "Go round by round, like the robot. Round 1: 3 × 2 = 6, that's not more than 20, so the Ker leaves it alone: 6 cookies.",
+    'Round 2: 6 × 2 = 12. Round 3: 12 × 2 = 24, that\'s more than 20 → 24 − 10 = 14. Keep going for rounds 4 and 5!',
   ],
-  lecon: `<p>The robot displays <b>95</b>, after 9 rounds:</p>
-<div class="defilement"><table class="tableau"><tr><th>round</th><th>× 2 or + round</th><th>4 times table?</th><th>cookies</th></tr>
-<tr><td>1</td><td>6</td><td>no</td><td>6</td></tr><tr><td>2</td><td>8</td><td>yes (− 5)</td><td>3</td></tr>
-<tr><td>3</td><td>6</td><td>no</td><td>6</td></tr><tr><td>4</td><td>10</td><td>no</td><td>10</td></tr>
-<tr><td>5</td><td>20</td><td>yes (− 5)</td><td>15</td></tr><tr><td>6</td><td>21</td><td>no</td><td>21</td></tr>
-<tr><td>7</td><td>42</td><td>no</td><td>42</td></tr><tr><td>8</td><td>50</td><td>no</td><td>50</td></tr>
-<tr><td>9</td><td>100</td><td>yes (− 5)</td><td>95</td></tr></table></div>
-<p>The trap: in round 9 you go past 60… but the loop only stops when the condition is <b>checked again</b>, after finishing the whole round (including the Ker's theft).</p>
+  lecon: `<p>The robot displays <b>26</b>:</p>
+<div class="defilement"><table class="tableau"><tr><th>round</th><th>× 2</th><th>more than 20?</th><th>cookies</th></tr>
+<tr><td>1</td><td>6</td><td>no</td><td>6</td></tr><tr><td>2</td><td>12</td><td>no</td><td>12</td></tr>
+<tr><td>3</td><td>24</td><td>yes (− 10)</td><td>14</td></tr><tr><td>4</td><td>28</td><td>yes (− 10)</td><td>18</td></tr>
+<tr><td>5</td><td>36</td><td>yes (− 10)</td><td>26</td></tr></table></div>
 <p>You've just used the basic building blocks of <b>every</b> program:</p>
 <ul>
-<li><b>variables</b> (<code>cookies</code>, <code>round</code>): labelled boxes whose contents change;</li>
-<li>a <b>loop</b> (<code>WHILE</code>): repeating instructions as long as a condition is true;</li>
-<li><b>conditions</b> (<code>IF</code>, <code>ELSE</code>): making choices.</li>
+<li>a <b>variable</b> (<code>cookies</code>): a labelled box whose content changes;</li>
+<li>a <b>loop</b> (<code>REPEAT</code>): repeating instructions;</li>
+<li>a <b>condition</b> (<code>IF</code>): making choices.</li>
 </ul>
-<p>And you did what developers do to understand a program: you <b>traced</b> it by hand, step by step. Here is the same program in <b>Python</b>, a real programming language:</p>
+<p>And you did what developers do to understand a program: follow it by hand, step by step. Here is the same program in <b>Python</b>, a real programming language:</p>
 <pre class="code">cookies = 3
-rnd = 0
-while cookies &lt; 60:
-    rnd = rnd + 1
-    if rnd % 2 == 1:
-        cookies = cookies * 2
-    else:
-        cookies = cookies + rnd
-    if cookies % 4 == 0:
-        cookies = cookies - 5
+for round in range(5):
+    cookies = cookies * 2
+    if cookies &gt; 20:
+        cookies = cookies - 10
 print(cookies)</pre>
-<p class="petit"><code>%</code> gives the remainder of a division: <code>rnd % 2 == 1</code> means “the remainder of rnd ÷ 2 is 1”, so “the round is odd”.</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>A cooking recipe is already an algorithm: steps, repetitions (“stir while it's sticky”), conditions (“if the dough is too dry, add milk, otherwise…”).</li>
-<li>A video game runs inside a big “while the game isn't over” loop, repeated about 60 times a second: read the keys, move the characters, draw the picture.</li>
+<li>A recipe is already an algorithm: steps, repetitions (“stir for 5 minutes”), conditions (“if the dough is too dry, add milk”).</li>
+<li>A video game runs in one big loop, repeated about 60 times per second: read the keys, move the characters, draw the picture.</li>
 </ul>`,
   fragment: [3, '01011000'],
 },
@@ -531,39 +552,38 @@ print(cookies)</pre>
   emoji: '🥞',
   concept: 'Stacks and queues',
   givrin: {
-    ricane: "I steal the pancakes, I mix up the plates, and I only leave the crumbs. Enjoy your meal!",
+    ricane: "I messed up the kitchen: the pancakes come out in the wrong order. Your guests will be eating alphabet soup. Enjoy!",
     piques: [
-      "Wrong! You're mixing up the stack and the queue. Like your jumper: inside out.",
-      "No. The guests ate your mistakes: now they've got indigestion.",
+      "Wrong! You took the stack from the wrong end. Like your jumper: inside out.",
+      "No. The guests ate your mistakes: now they have indigestion.",
       "Wrong! I'm keeping the last pancake for myself. And yours too.",
     ],
-    fuite: "Last pancake down, first one eaten… and me, first one out!",
+    fuite: "The word is served in order?! Last pancake on, first one eaten… and me, the first one out of here!",
   },
-  chrono: 1200,
-  histoire: `<p>In the Dining Room, it's snack time, and the service runs like a factory: on each pancake, a chocolate letter. But the Ker, ever greedy, is prowling around the plate…</p>`,
-  cours: `<p>Computers spend their time putting information aside until they need it. There are two main ways to store it… and the order in which it comes back out changes everything!</p>
-<p>🥞 The <b>stack</b>, like a pile of plates: you can <b>only touch the one on top</b>. The last one put down is the first one out.</p>
-<p>🚶 The <b>queue</b>, like the line at the bakery: you join <b>at the back</b>, you're served <b>at the front</b>. First come, first served.</p>
-<p>Example: you put down <b>A</b>, then <b>B</b> on a stack, then move the pancakes one by one, always the top one, onto a conveyor belt (a queue). The belt gets <b>B</b> first, then <b>A</b>: so <b>B</b> will reach the end of the belt first.</p>`,
-  enigme: `<p>The cook puts the pancakes down on a <b>plate</b> (a stack). To <b>serve</b>, the cook takes the pancake on top of the plate and puts it at the back of a little <b>conveyor belt</b> (a queue). The guests always <b>eat</b> the pancake at the front of the belt. Here is what happened, in order:</p>
-<ol class="operations">
-<li>Put down <b>P</b></li><li>Put down <b>N</b></li><li>Put down <b>A</b></li><li>Put down <b>C</b></li><li>➡️ Serve</li><li>➡️ Serve</li><li>Put down <b>T</b></li><li>😈 The Ker steals the pancake on top of the plate</li><li>➡️ Serve</li><li>🍴 Eat</li><li>Put down <b>E</b></li><li>Put down <b>L</b></li><li>Put down <b>D</b></li><li>➡️ Serve</li><li>➡️ Serve</li><li>🍴 Eat</li><li>🍴 Eat</li><li>➡️ Serve</li><li>🍴 Eat</li><li>🍴 Eat</li><li>🍴 Eat</li>
-</ol>
-<p>The letters on the pancakes <b>eaten by the guests</b>, in the order they were eaten, spell the password. What is it?</p>`,
-  reponses: ['b66dbce58287f61c2dfb1bfbf29a418009ed20c1445e00116ea68d14edf2af58'],
-  placeholder: 'The word…',
+  histoire: `<p>In the Dining Room, it's snack time! On every pancake there's a chocolate letter: the guests want to eat them <b>in order</b>, to read the word of the day. But the Ker messed up the kitchen, and the pancakes come out in the wrong order…</p>
+<p>To sort things out, you have two places to put them: <b>the plate</b> and <b>the serving hatch</b>. And they don't work the same way at all.</p>`,
+  cours: `<p>In computing, data that's waiting is often stored in one of two ways:</p>
+<div class="defilement"><table class="tableau">
+<tr><th>Storage</th><th>How it works</th><th>In everyday life</th></tr>
+<tr><td><b>Stack</b></td><td class="gauche">you put things <b>on top</b>, you take them <b>from the top</b>: <b>last in, first out</b></td><td class="gauche">a stack of plates, a stack of pancakes</td></tr>
+<tr><td><b>Queue</b></td><td class="gauche">you join <b>at the back</b>, you leave <b>at the front</b>: <b>first in, first out</b></td><td class="gauche">the queue at the bakery</td></tr>
+</table></div>
+<p>Example: pancakes A, then B, then C arrive. On a <b>stack</b>, they come back out C, B, A (the order is <b>reversed</b>). In a <b>queue</b>, they come back out A, B, C (the order is <b>kept</b>).</p>
+<p>By combining the two, you can put lots of things back in order… as long as you think carefully before placing each pancake!</p>`,
+  enigme: `<p>The pancakes come out of the kitchen one at a time, in the order shown. Each one must go either on <b>the plate</b> (a stack) or into <b>the serving hatch</b> (a queue). You can serve the guests the <b>top of the plate</b> or the <b>first pancake in the hatch</b>, whenever you like.</p>
+<p>Serve the pancakes so the guests read the word <b>PANCAKES</b>. You can undo and start again as often as you like.</p>`,
+  widget: W.crepes({ arrivee: 'SNKCPAEA', mot: 'PANCAKES' }),
   indices: [
-    'Draw two things on paper: the plate (a column, from bottom to top) and the belt (a row, from left to right). Update them after every operation, without skipping any.',
-    'After the first 4 pancakes are put down, the plate holds (from bottom to top) P, N, A, C. “Serve” sends C to the back of the belt, then A behind it. So the guests will eat C before A.',
+    'A pancake that has to wait a long time while keeping its place among others goes in the hatch (it will come out in the same order). A pancake that must go BEFORE the earlier ones goes on the plate. The S, served last of all, can wait at the bottom of the plate.',
+    'Start of the solution: S on the plate; N and K in the hatch; C, then P on the plate. Serve the P (top of the plate). The A arrives: on the plate, and serve it straight away. Then serve the N from the hatch, then the C from the plate…',
   ],
-  lecon: `<p>The guests ate <b>C, A, N, D, L, E</b>. Pancake <b>T</b> ended up in the Ker's belly, and pancake <b>P</b> was left alone at the bottom of the plate.</p>
-<p>You made the two main ways of storing things work together: the <b>stack</b>, <b>last in, first out</b> (LIFO); and the <b>queue</b>, <b>first in, first served</b> (FIFO). The plate shuffles the order (it reverses it), the belt keeps it.</p>
+  lecon: `<p>One solution: the <b>S</b> waits at the bottom of the plate, <b>N</b> and <b>K</b> wait in the hatch (in the same order), <b>C</b> and <b>P</b> go on the plate… You serve P, A, N, C, then A, K, E and finally the S: <b>PANCAKES</b> 🥞!</p>
+<p>In a <b>stack</b>, it's <b>last in, first out</b>: the order is reversed. In a <b>queue</b>, it's <b>first in, first out</b>: the order is kept. With only one of the two, this word was impossible to serve. With both, anything is possible!</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li><b>Ctrl+Z</b> (undo) uses a stack: the last action you did is the first one undone.</li>
+<li><b>Ctrl+Z</b> (undo) uses a stack: the last thing you did is the first thing undone. So does this mini-game's “Undo” button!</li>
 <li>Your browser's “Back” button is a stack of the pages you visited.</li>
-<li>When a function calls another one (like the recursive snowflake on day 9!), the computer stores the calls in a stack: the <b>call stack</b>.</li>
-<li>Documents sent to a printer wait patiently in a <b>queue</b>.</li>
+<li>Documents sent to a printer, messages on a server, players waiting for an online match: they all wait in <b>queues</b>.</li>
 </ul>`,
   fragment: [16, '01000101'],
 },
@@ -571,46 +591,50 @@ print(cookies)</pre>
 /* ======================= DAY 12 ====================== */
 {
   jour: 12, piece: piece(12), particules: particules(12), couleurs: couleurs(12),
-  univers: 'The Photo Studio',
-  emoji: '📸',
-  concept: 'Images and compression',
+  univers: 'The Radio Room',
+  emoji: '📻',
+  concept: 'Morse code',
   givrin: {
-    ricane: "I've erased the colours from the code. Only numbers are left. Good luck guessing where the red starts…",
+    ricane: "I've frozen the radio's microphone: not a single word will come out of this set! All that's left is silly beeps… dit, dah, dit. Nobody understands that gibberish!",
     piques: [
-      "Wrong! Your masterpiece looks like a snowflake squashed under a boot.",
-      "White, red, white, red… Lost count? I haven't: I'm counting your mistakes.",
-      "Wrong. Even a screen smashed with a hammer would display it better.",
+      "Wrong! No elf has ever heard that name.",
+      "Missed. Looks like you're mixing up your dits and dahs.",
+      "No! Your radio party is going to end in silence…",
     ],
-    fuite: "The picture is coming back?! I'm vanishing… into the white…",
+    fuite: "You understand the beeps?! Good old Marconi would be proud of you… I'm off before this radio starts talking again!",
   },
-  chrono: 1200,
-  histoire: `<p>In the Photo Studio, the photographer had compressed a secret picture so it would travel faster. Then the Ker came along, eraser in hand: it rubbed out <b>every letter</b> of the code. Only numbers are left…</p>`,
-  cours: `<p>A digital picture is a <b>grid of little colored squares</b>: the <b>pixels</b> (remember day 4). To save it, the computer writes down the color of each pixel, line by line.</p>
-<p>The problem: a photo has millions of pixels, and the file quickly gets very heavy. So we <b>compress</b> it: we write the same information <b>in a shorter way</b>, so it takes up less space and travels faster.</p>
-<p>The photographer's trick: instead of saying “white, white, white, white, red, red”, he says “<b>4 whites, 2 reds</b>”, which he writes <code>4B2R</code> (B for blank, meaning white). To get the picture back, you do the opposite: <code>4B2R</code> → ⬜⬜⬜⬜🟥🟥</p>
-<p>You can make it even shorter! If the picture only has two colors that always <b>alternate</b> (after whites come reds, after reds come whites…) and every line starts with white, the letters become useless: <code>4B2R1B</code> is simply written <code>4 2 1</code> (4 whites, 2 reds, 1 white).</p>`,
-  enigme: `<div class="note">
-<p>📸 <b>The code, after the Ker's visit</b></p>
-<p>Every line starts with <b>white</b> pixels, then the numbers alternate: whites, reds, whites, reds… <code>1 2 3</code> = 1 white, 2 reds, 3 whites.</p>
-<p>The picture is <b>21 pixels</b> wide and 7 high. Each line of code is one line of the picture.</p>
-</div>
-<p>Paint the grid (click or drag over the squares) to reveal the secret message. <b>What does it say?</b></p>`,
-  widget: W.pixels(['21', '2 3 1 4 2 2 2 3 2', '1 1 5 2 2 1 2 1 1 1 2 1 1', '2 2 3 2 2 4 1 3 2', '4 1 2 2 2 1 2 1 1 1 1 1 2', '1 3 3 2 2 1 2 1 1 1 2 1 1', '21'], 21),
-  reponses: ['c1cb4f0fb65482c87672d2e9de3e9507150a6b23e6f8aa7fa63d06000927e6ab'],
-  placeholder: 'The message…',
+  histoire: `<p>Today, December 12, is the big party in the Radio Room! Every year on this date, the elves celebrate a famous feat: <b>the first radio message ever sent across the ocean</b>. And every year, Santa announces over the radio the name of the genius who pulled it off… but this time, the Ker has <b>frozen the microphone</b>: no voice can get through!</p>
+<p>Luckily, the old radio set can still do one thing: <b>beep</b>. Santa tapped out the name in <b>Morse code</b>… but the Ker has frozen the radio's printer too: nothing is written down. You'll have to <b>listen</b>!</p>`,
+  cours: `<p>Before the telephone, how could you send a message far away, down a simple wire or by radio? In 1838, Samuel Morse and Alfred Vail invented a code with only <b>two signals</b>:</p>
+<ul>
+<li><b>•</b> a <b>short</b> beep, called a “dit”;</li>
+<li><b>—</b> a <b>long</b> beep (three times longer), called a “dah”.</li>
+</ul>
+<p>Each letter has its own little tune of dits and dahs. Between two letters, you pause.</p>
+<div class="schema">S = <code>•••</code> &nbsp; O = <code>———</code><br>SOS = <code>••• ——— •••</code></div>
+<p>SOS is the famous distress call of ships: dit dit dit, dah dah dah, dit dit dit. Easy to recognise, even through the noise!</p>
+<p>Morse's trick: the letters used most often have the shortest codes. <b>E</b>, the most common letter, is just <code>•</code>. <b>T</b> is just <code>—</code>. That saves time!</p>
+<p>Only two signals… does that remind you of something? It's like the <b>binary</b> from day 1, with its 0s and 1s!</p>`,
+  enigme: `<p>Listen to the radio's message. Each box is <b>one letter</b>: a little series of dits and dahs. Listen to the letters one at a time (tap a box to replay it), find each one in the Morse table, and read the name Santa tapped out.</p>
+<div class="rappel">📌 <b>dit</b> = <code>•</code>: a short, high beep. <b>dah</b> = <code>—</code>: a long, lower beep. Count the beeps in each letter carefully: dit dit (I) is not dit dit dit (S)!</div>
+<p><b>What is the name of the radio genius?</b></p>`,
+  widget: W.morse({ groupes: enMorse('MARCONI') }),
+  // MARCONI, GUGLIELMO MARCONI, G. MARCONI
+  reponses: ['f7d1d734d61c55a7295df6d288d8128f7093ad556584cbe997400130abf40e9f', '02ecf13df0ffdcba9e7b4b6fc7b38639c170c5d02bac53824c981e40b5d40c6b', 'e13012136b4525664424bb3f1acfa865bc49291380d7447a15556c588c4d7b77'],
+  placeholder: 'The radio genius\'s name…',
   indices: [
-    'Every line starts with white: the 1st number counts white squares, the 2nd red ones, the 3rd white ones, and so on. Check that each line adds up to 21 squares.',
-    'Line 2: 2 whites, 3 reds, 1 white, 4 reds, 2 whites… The message has 4 letters. Once the whole grid is painted, step back a little!',
+    "Listen to box 1 only (tap it). You hear “dah, dah”: that's — —, the letter M in the table. Do the same with box 2!",
+    "Not sure about a letter? Replay its box, and tap what you hear with the dit and dah buttons: the radio shows the letter. And count your beeps carefully: dah dit (N) is not dah dit dah dit (C).",
   ],
-  lecon: `<p>The message was <b>STAR</b> ⭐!</p>
-<p>A digital image is a <b>grid of pixels</b>. This code is called <b>RLE</b> (<i>Run-Length Encoding</i>): instead of writing “white” 21 times, you write <code>21</code>.</p>
-<p>By erasing the letters, the Ker actually made the code <b>shorter</b>: 61 digits in all, against 147 squares for the raw picture (21 × 7). <b>Fax machines</b> used exactly this trick: a page of text is mostly white, with alternating runs of black.</p>
-<p>Lesson: <b>no compression works on everything</b>. RLE is excellent for big plain areas (a sky, a blank page) and bad for detailed pictures, where the colors change at every pixel.</p>
-<p>RLE is <b>lossless</b> compression: you get back the exact picture. The <b>JPEG</b> format, on the other hand, is <b>lossy</b>: it throws away details the eye barely notices, to make files about 10 times lighter.</p>
+  lecon: `<p>The message said <b>MARCONI</b> 📻⚡: Guglielmo Marconi, a young Italian inventor and one of the pioneers of radio.</p>
+<p>📅 On <b>December 12, 1901</b>, in Newfoundland (now part of Canada), Marconi pressed his ear to his receiver, wired to an antenna hanging from a kite. He was waiting for a signal sent from England, about 3,500 km (2,200 miles) away across the Atlantic Ocean… and he heard it: <b>dit dit dit</b>, the letter <b>S</b> in Morse! It was the first radio message to cross the ocean, with no wire at all. Exactly what you just did: listen to beeps and decode them. He went on to win the Nobel Prize in Physics in 1909.</p>
+<p>You've just decoded <b>Morse code</b> by ear, like real radio operators: each letter becomes a series of short and long signals. With only two signals, you can write anything… exactly like the <b>binary</b> used by computers, which only uses 0s and 1s.</p>
+<p>And the “common letter = short code” trick is still used today: it's a <b>compression</b> idea, found in ZIP files and JPEG photos.</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li><b>.zip</b> files and <b>.png</b> images use lossless compression, smarter than RLE.</li>
-<li>Photos (<b>.jpg</b>), music (<b>.mp3</b>) and streaming videos use lossy compression.</li>
+<li>Morse was the first “Internet”: from the 1840s, the telegraph sent messages from one city to another in minutes, instead of days on horseback.</li>
+<li>The <b>Titanic</b> called for help in Morse in 1912: its two radio operators worked for Marconi's company! Radio amateurs still use it today: a beep gets through where a voice is lost in the noise.</li>
+<li>The radio beacons that guide planes repeat their name in Morse, so pilots can check they're listening to the right one.</li>
 </ul>`,
   fragment: [19, '01001001'],
 },
@@ -622,55 +646,44 @@ print(cookies)</pre>
   emoji: '🧾',
   concept: 'Error detection (check digits)',
   givrin: {
-    ricane: "I've tampered with two labels out of three. The third? Maybe. Maybe not. I adore suspense.",
+    ricane: "One stroke of my pen, one digit gone, and your till is stuck. Ten possible digits, only one right: I adore suspense.",
     piques: [
-      "Wrong! You've just wrapped a counterfeit gift. Well done, accomplice.",
+      "Wrong! The till goes BEEP, and the Skates stay on the shelf.",
       "Wrong. Even the till is laughing at you: beep, beep, LOSER.",
       "Count again. Or don't: I love watching you panic.",
     ],
-    fuite: "Unmasked by a simple sum?! I'm giving back the change and running!",
+    fuite: "Found with a simple sum?! I'm giving back the change and running!",
   },
-  chrono: 1200,
-  histoire: `<p>At the Chalet Shop, three gifts are waiting to be wrapped. But the Ker came by with a marker pen: it <b>tampered with the barcodes</b> on two labels out of three. On one, it changed a digit. On another, more sneakily, it <b>swapped two neighboring digits</b>. Only one label is still genuine.</p>`,
-  cours: `<p>A barcode is simply <b>13 digits</b> (written under the bars), also drawn as bars so the till can read them in a flash.</p>
-<p>But a scanner can make mistakes, and a label can get damaged. To catch errors, the <b>last digit</b> says nothing about the product: it's a <b>check digit</b>, calculated from the others. It's like counting your change again: if the total isn't right, you know there's a mistake somewhere.</p>
-<p>The rule uses two simple ideas:</p>
-<ul>
-<li><b>Multiplying alternately by 1 and by 3</b>: the 1st digit × 1, the 2nd × 3, the 3rd × 1, the 4th × 3… For example, for the digits <code>5 2 7</code>: 5 × 1 + 2 × 3 + 7 × 1 = 5 + 6 + 7 = <b>18</b>.</li>
-<li>A <b>multiple of 10</b> is a number that ends in 0: 10, 20, 30… 100, 110, 120…</li>
-</ul>
-<p>For a <b>valid</b> barcode, when you add up all the digits multiplied alternately by 1 and by 3 (the last one included), you always land on a multiple of 10. If not, a digit was misread… or tampered with!</p>`,
-  enigme: `<div class="note">
-<p>🧾 <b>The barcode rule (EAN-13)</b></p>
-<ol>
-<li>Multiply the digits <b>alternately by 1 and by 3</b>: the 1st × 1, the 2nd × 3, the 3rd × 1, etc.</li>
-<li>Add up all the results (check digit included).</li>
-<li>For a valid barcode, the total is always a <b>multiple of 10</b>.</li>
-</ol>
-</div>
-<p>Check the three labels. <b>Which gift has the only genuine barcode?</b></p>`,
+  histoire: `<p>At the Chalet Shop, three gifts are waiting to be wrapped. But the Ker came by with a felt-tip pen: she <b>scribbled over a digit</b> on the Skates' label! The scanner can't read it, so the code has to be typed in by hand… Luckily, the check digit will help you find the missing digit.</p>`,
+  cours: `<p>A scanner can make mistakes, and a label can get damaged. To spot errors, a special digit is added at the end of the code: the <b>check digit</b>. It says nothing about the product: it's <b>calculated</b> from the other digits.</p>
+<p>At the Chalet Shop, the rule is simple:</p>
+<div class="schema">The check digit = the <b>last digit</b> of the sum of the other digits</div>
+<p>Example with the code <code>2 3 4 | 9</code>: 2 + 3 + 4 = 9, so the check digit must be <b>9</b> ✅.</p>
+<p>Another example, <code>5 6 7 | 8</code>: 5 + 6 + 7 = 1<b>8</b>, keep the last digit: the check digit must be <b>8</b> ✅.</p>
+<p>If a digit was misread or tampered with, the sum changes and the check digit no longer matches: the till goes “BEEP ✗”!</p>`,
+  enigme: `<div class="rappel">📌 <b>The rule</b>: add up the first 4 digits. The <b>last digit</b> of that sum must be equal to the check digit (the 5th digit, in gold).</div>
+<p>First check the rule on the Sled and the Puzzle (their labels are intact), then find the scribbled digit on the Skates' label. <b>What is the hidden digit?</b></p>`,
+  // The “?” is the scribbled digit: 4 + 3 + ? + 1 must end in 6 → 8
   widget: W.codesBarres([
-    { code: '3760147582399', nom: '🛷 Sled' },
-    { code: '3760127528399', nom: '🧩 Puzzle' },
-    { code: '3760147528399', nom: '⛸️ Skates' },
-  ]),
-  reponses: ['46f059b0523128e8a82242509950eaf2c8ddb6408783d5b76ded1555f584b96b', '5ac07a7ba038304006a74e955e7e4bca4e0cd78e56c076f24492a3a275f72895', '33f3339c77c3e371d0d9aa5ee99df2c4e325d9e7f95a39b86931a487cdac4d50'],
-  placeholder: 'The genuine gift…',
+    { code: '52715', nom: '🛷 Sled' },
+    { code: '36245', nom: '🧩 Puzzle' },
+    { code: '43?16', nom: '⛸️ Skates' },
+  ], true),
+  // 8, or the full code 43816
+  reponses: ['8b71f9d60503b0b0c85d4013e7c1b0ac4d23a09b85b8aeb54f9fdf69ee75a53e', '3c3f52feb9ee4fdb6dd7af66259a0f2c3211181e9418e9ab99fb5bb67016e091'],
+  placeholder: 'The hidden digit…',
   indices: [
-    'Do the full calculation for each label: digits in odd positions × 1, digits in even positions × 3, then add up the 13 products. Only one label gives a multiple of 10.',
-    'Careful, the three codes look very alike! The first two labels give 118 and 124. And if you just add up the digits, without the × 3, the Sled looks as good as the real one… that\'s the Ker\'s trap.',
+    'Start with what you know: 4 + 3 + 1 = 8. You need to add the hidden digit to that… and the sum must end in 6, the check digit.',
+    'Try the digits one by one in your head: 8 + 1 = 9, 8 + 2 = 10, 8 + 3 = 11… Which one gives a sum ending in 6?',
   ],
-  lecon: `<p>The only genuine code was on the <b>Skates</b>: its total is <b>130</b>, a multiple of 10 ✅. The Sled gives 118 and the Puzzle 124 ❌.</p>
-<div class="schema">Puzzle: one digit changed (the 6th: 4 → 2)<br>Sled: two neighboring digits swapped (… 2 8 … → … 8 2 …)</div>
-<p>The check digit is used to <b>detect errors</b>. If the scanner misreads a single digit, the total no longer lands on a multiple of 10: the till rejects the code.</p>
-<p>And why multiply every other digit by 3? To catch the most common mistake when copying a code by hand: <b>swapping two neighboring digits</b>. With a simple sum of the digits, the Sled and the Skates give the same total (64): the swap would go unnoticed! With weights 1 and 3, the two swapped digits no longer “weigh” the same, and the total changes.</p>
-<p>Little secret: the first 3 digits, <code>376</code>, show the country of the organization that issued the code. From 300 to 379, it's… <b>France</b>!</p>
+  lecon: `<p>The hidden digit was <b>8</b>: 4 + 3 + 8 + 1 = 1<b>6</b>, and the check digit is indeed <b>6</b> ✅.</p>
+<p>The check digit is there first to <b>detect errors</b>: if a single digit changes, the sum changes, and the check digit no longer matches. But when you know <b>where</b> the missing digit is, it even lets you <b>recover</b> it, just like you did!</p>
+<p>Real barcodes (13 digits, called <b>EAN-13</b>) use a slightly cleverer rule: they multiply every other digit by 3 before adding. Why? To also catch the most common mistake when copying a code by hand: <b>swapping two neighboring digits</b> (with a simple sum, 2 + 8 and 8 + 2 are the same!).</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>Your <b>bank card</b> number has a final check digit (the Luhn algorithm): a website spots a typo immediately.</li>
-<li>Bank account numbers (<b>IBAN</b>) and book numbers (<b>ISBN</b>) also have check digits.</li>
-<li><b>QR codes</b> go even further: they can <b>correct</b> errors. You can damage up to 30% of a QR code and it still works!</li>
-<li>On the Internet, every packet of data carries a “checksum” to make sure it wasn't damaged on the way.</li>
+<li>Your <b>bank card</b> number has a last check digit: a website spots a typo straight away.</li>
+<li>Social security numbers, <b>IBANs</b> and book numbers (<b>ISBN</b>) also have a check digit.</li>
+<li><b>QR codes</b> go even further: they can <b>correct</b> errors. You can damage up to 30% of a QR code and it stays readable!</li>
 </ul>`,
   fragment: [9, '01001110'],
 },
@@ -682,50 +695,45 @@ print(cookies)</pre>
   emoji: '📦',
   concept: 'The Internet and packets',
   givrin: {
-    ricane: "I've dropped the packets into a snowstorm. Duplicates, crumbs, damaged packets… Happy puzzling!",
+    ricane: "I've dropped the packets into a snowstorm. They're all mixed up… Happy puzzling!",
     piques: [
-      "Wrong! The South Pole has just received “THE REINDEER ARE GOATS”.",
-      "You've glued a damaged packet back in. The penguins are rolling on the floor.",
-      "Another duplicate! Are you repeating yourself too?",
+      "Wrong! The South Pole has just received “MIDNIGHT SLEIGH AT”. The penguins didn't get it.",
+      "Wrong! You put the packets back in the order they fell. I can do that too.",
+      "Missed again! Read the numbers: in binary, 011 isn't eleven, silly.",
     ],
     fuite: "Message sent?! I'm cutting myself into little packets and vanishing!",
   },
-  chrono: 1200,
-  histoire: `<p>Santa is sending a message to the South Pole. But on the Internet, a message never travels in one piece: it's cut into small <b>packets</b>, each taking its own route! The Ker dropped them into a storm: they reached the Sorting Center <b>out of order</b>, one of them <b>twice</b>… and another one <b>damaged</b>, before a brand-new copy arrived.</p>`,
-  cours: `<p>On the Internet, a message is never sent in one block: it's cut into small pieces, the <b>packets</b>. Each packet travels alone, along whichever path is least busy at that moment… so they don't necessarily arrive in order, or in good shape.</p>
-<p>Each packet carries a little <b>label</b> (called a <b>header</b>) with:</p>
-<ul>
-<li>a <b>number</b>, like the pages of a book, to put the pieces back in order;</li>
-<li>its <b>size</b>: the number of characters it carries (spaces count!). If the contents don't match the announced size, the packet was damaged on the way: you throw it away.</li>
-</ul>
-<p>Here, these numbers are written in <b>binary</b> with 4 places. Remember day 1: just add up the places that have a 1.</p>
+  histoire: `<p>Santa is sending a message to the South Pole. But on the Internet, a message never travels in one piece: it's cut into little <b>packets</b>, which each take their own route! The Ker dropped them into a storm: they arrived at the Sorting Center <b>all mixed up</b>.</p>`,
+  cours: `<p>On the Internet, a message is never sent in one block: it's cut into little pieces, the <b>packets</b>. Each packet travels on its own, by the least crowded path at that moment… so they don't necessarily arrive in order!</p>
+<p>To sort it out, each packet carries a <b>number</b>, like the pages of a book. On arrival, the packets are put back in the order of their numbers, and the message reappears.</p>
+<p>Here, the numbers are written in <b>binary</b> with 3 places. Remember day 1: the places are worth 4, 2 and 1, and you just add up the places that have a 1.</p>
 <div class="defilement"><table class="tableau compact">
-<tr><th>8</th><th>4</th><th>2</th><th>1</th><th>Number</th></tr>
-<tr><td class="allume">1</td><td>0</td><td class="allume">1</td><td>0</td><td>8 + 2 = <b>10</b></td></tr>
+<tr><th>4</th><th>2</th><th>1</th><th>Number</th></tr>
+<tr><td>0</td><td>0</td><td class="allume">1</td><td><b>1</b></td></tr>
+<tr><td>0</td><td class="allume">1</td><td>0</td><td><b>2</b></td></tr>
+<tr><td class="allume">1</td><td>0</td><td class="allume">1</td><td>4 + 1 = <b>5</b></td></tr>
 </table></div>`,
-  enigme: `<p>Each packet carries a <b>sequence number</b> and a <b>size</b>, written in binary. Click the right packets <b>in the right order</b> to rebuild the message, then send it. The ␣ symbol stands for a space.</p>`,
+  enigme: `<p>The packets arrived <b>sealed</b>: all you can see is their <b>number</b>, written in binary. Click the packets <b>in number order</b> (1, 2, 3…), then send them to the South Pole: the message will only open if the order is right!</p>
+<div class="rappel">📌 <b>Reminder</b>: in binary with 3 places, the places are worth <code>4 · 2 · 1</code>. Example: <code>110</code> = 4 + 2 = 6.</div>`,
   widget: W.paquets([
-    { seq: '0110', taille: '0011', data: 'KE ' }, { seq: '0010', taille: '0011', data: ' RE' }, { seq: '1010', taille: '0011', data: 'DI' },
-    { seq: '1000', taille: '0011', data: ' AT' }, { seq: '0001', taille: '0011', data: 'THE' }, { seq: '1011', taille: '0011', data: 'GHT' },
-    { seq: '0100', taille: '0011', data: 'EER' }, { seq: '0111', taille: '0011', data: 'OFF' }, { seq: '0011', taille: '0011', data: 'IND' },
-    { seq: '0100', taille: '0011', data: 'EER' }, { seq: '1001', taille: '0011', data: ' MI' }, { seq: '0101', taille: '0011', data: ' TA' },
-    { seq: '1010', taille: '0011', data: 'DNI' },
+    { seq: '011', data: ' AT' }, { seq: '101', data: 'DNI' }, { seq: '001', data: 'SLE' },
+    { seq: '110', data: 'GHT' }, { seq: '010', data: 'IGH' }, { seq: '100', data: ' MI' },
   ]),
   indices: [
-    'First convert all the numbers: 0001 = 1, 0010 = 2, 0011 = 3… up to 1011 = 11. Two numbers appear twice: for one, both packets are identical (keep just one); for the other, they are different.',
-    'When two packets have the same number but different contents, count the characters in each (spaces included) and compare with its announced size (0011 = 3). The damaged packet isn\'t the right size.',
+    'First convert each number: 001 = 1, 010 = 2, 011 = 2 + 1 = 3, 100 = 4… Packet no. 1 is the one marked 001.',
+    'Put them in order like the pages of a book: next to each packet, write down the number it stands for (for example 110 = 4 + 2 = 6, so it\'s the last one), then click them from smallest to largest. “Clear the message” lets you start again.',
   ],
-  lecon: `<p>The message was: <b>“THE REINDEER TAKE OFF AT MIDNIGHT”</b> 🦌. You had to keep just one of the two packets no. 4, and throw away the damaged packet no. 10 (“DI”: 2 characters instead of the 3 announced), replaced by its intact copy “DNI”.</p>
+  lecon: `<p>The message was: <b>“SLEIGH AT MIDNIGHT”</b> 🦌🛷.</p>
 <p>On the Internet, all data (messages, photos, videos) is cut into <b>packets</b> of about 1,500 bytes. Each packet carries:</p>
 <ul>
-<li>the <b>IP address</b> of the sender and of the recipient (like on an envelope);</li>
+<li>the sender's and the recipient's <b>IP address</b> (like on an envelope);</li>
 <li>a <b>sequence number</b>, to put the pieces back in order.</li>
 </ul>
-<p>Packets go through dozens of <b>routers</b> and can take different paths: so they sometimes arrive out of order, twice, or get lost. The <b>TCP</b> protocol does exactly what you just did: it puts the packets back in order, throws away duplicates… and asks again for lost packets.</p>
+<p>Packets go through dozens of <b>routers</b> and can take different paths: they sometimes arrive out of order, twice, or get lost. The <b>TCP</b> protocol does exactly what you just did: it puts the packets back in order… and asks again for the ones that got lost.</p>
 <h4>🌍 In real life</h4>
 <ul>
 <li>A streaming video is thousands of packets per second.</li>
-<li>Online games and video calls often use another protocol, <b>UDP</b>, which doesn't ask again for lost packets: better a picture that skips than a conversation that waits! That's where some “lag” comes from.</li>
+<li>Online games and video calls often use another protocol, <b>UDP</b>, which doesn't ask for lost packets again: a picture that skips is better than a conversation that waits! That's where some “lag” comes from.</li>
 </ul>`,
   fragment: [8, '01010010'],
 },
@@ -733,69 +741,51 @@ print(cookies)</pre>
 /* ======================= DAY 15 ====================== */
 {
   jour: 15, piece: piece(15), particules: particules(15), couleurs: couleurs(15),
-  univers: 'The Server Room',
-  emoji: '🖥️',
-  concept: 'The Web: clients, servers and HTTP',
+  univers: 'The Wrapping Room',
+  emoji: '🏷️',
+  concept: 'Regular expressions',
   givrin: {
-    ricane: "I've turned the North Pole website upside down. Errors everywhere, and me? I'm in great shape.",
+    ricane: "I slipped my fake labels in with the real ones. The sorting robot lost its pattern: every present is going to end up in the shredder!",
     piques: [
-      "Wrong! Error 404: intelligence not found.",
-      "No, no. Error 403: access to victory forbidden.",
-      "Wrong! Error 429: too many mistakes, calm down a bit.",
+      "Wrong! A real present just turned into confetti.",
+      "No. You read patterns the way a hen reads the newspaper.",
+      "No! My KERE_666 label got through. I love that number.",
     ],
-    fuite: "You understand the codes?! Error 503: Ker unavailable, I'm off!",
+    fuite: "You can write regular expressions?! Nobody can write those! I'm out of here!",
   },
-  chrono: 1200,
-  histoire: `<p>In the Server Room, the North Pole website (<code>www.north-pole.xmas</code>) answers with funny <b>3-digit codes</b>. Each code has a precise meaning, understood by every website in the world… and the Ker is having fun triggering all of them.</p>`,
-  cours: `<p>When you open a website, your <b>browser</b> (Chrome, Firefox, Safari…) sends a <b>request</b> to a computer that's switched on day and night somewhere in the world: the <b>server</b>. It's the one that keeps the website's pages.</p>
-<p>The server answers with the page… and with a <b>3-digit code</b> that says how things went: all good, the page has moved, you're not allowed in, the server has a problem… You've probably already come across the most famous one: “<b>Error 404</b>”.</p>
-<p>These codes are the same for every website in the world: that's what lets any browser understand any server. The <b>first digit</b> gives the family: <b>2</b>xx = it worked, <b>3</b>xx = look elsewhere, <b>4</b>xx = it's the visitor's fault, <b>5</b>xx = it's the server's fault.</p>
-<p>Two tricky nuances: being <b>authenticated</b> means you've proved <b>who</b> you are (by logging in); being <b>authorized</b> means you have the <b>right</b> to go in. And an address can move <b>for good</b>… or only <b>for a while</b>.</p>`,
-  enigme: `<p>Match each situation with the right server response code. Careful: some codes look very alike, and two codes in the list are no use at all.</p>`,
-  widget: W.http(
-    [
-      "A child sends a letter to Santa: the server creates a new record in their name.",
-      "The old page <code>/letters</code> has moved for good to the address <code>/mail</code>.",
-      "During stocktaking, the page <code>/shop</code> sends visitors to <code>/closed-for-stocktaking</code> for a few hours.",
-      "The Ker, who hasn't logged in, asks for the page <code>/my-account</code>.",
-      "The Ker has logged in with an apprentice's account, and tries to open <code>/santas-safe</code>.",
-      "Someone types <code>/gifts-of-the-year-3000</code>: this page has never existed.",
-      "The Ker sends 10,000 requests per second to bring the site down: the server tells it to slow down.",
-      "A mistake in the server's program makes it crash.",
-      "On Christmas Eve, millions of children connect at the same time: the server is overwhelmed.",
-    ],
-    [
-      { code: 200, sens: '“OK”: all good, here is the page' },
-      { code: 201, sens: '“Created”: done, something new has just been created' },
-      { code: 301, sens: '“Moved Permanently”: the page has changed address for good' },
-      { code: 302, sens: '“Found”: the page is at another address, for now' },
-      { code: 401, sens: '“Unauthorized”: who are you? Log in first' },
-      { code: 403, sens: '“Forbidden”: I know who you are, but you\'re not allowed in' },
-      { code: 404, sens: '“Not Found”: this page doesn\'t exist' },
-      { code: 418, sens: '“I\'m a teapot” ☕ (yes, it really exists!)' },
-      { code: 429, sens: '“Too Many Requests”: easy, you\'re asking too much' },
-      { code: 500, sens: '“Internal Server Error”: the server crashed' },
-      { code: 503, sens: '“Service Unavailable”: the server is overloaded' },
-    ]
-  ),
+  histoire: `<p>In the Wrapping Room, a robot sorts the present labels: real ones go to the sleigh, fake ones to the shredder. But the Ker erased its sorting <b>pattern</b>… and slipped her own labels in with the real ones!</p>
+<p>The pattern has to be rewritten in the robot's language: a <b>regular expression</b>.</p>`,
+  cours: `<p>A <b>regular expression</b> (or <i>regex</i>) describes what a piece of text should look like. You build it from little bricks:</p>
+<div class="defilement"><table class="tableau">
+<tr><th>Brick</th><th>Means</th></tr>
+<tr><td><code>[A-Z]</code></td><td class="gauche">one <b>capital letter</b> (from A to Z)</td></tr>
+<tr><td><code>[a-z]</code></td><td class="gauche">one <b>lowercase letter</b></td></tr>
+<tr><td><code>[0-9]</code></td><td class="gauche">one <b>digit</b></td></tr>
+<tr><td><code>+</code></td><td class="gauche">the brick before, <b>one or more times</b>: <code>[0-9]+</code> = a number</td></tr>
+<tr><td><code>{3}</code></td><td class="gauche">the brick before, <b>exactly 3 times</b>: <code>[a-z]{3}</code> = 3 lowercase letters</td></tr>
+<tr><td><code>^</code> and <code>$</code></td><td class="gauche">the <b>start</b> and the <b>end</b> of the text (nothing before, nothing after)</td></tr>
+<tr><td><code>-</code> or <code>_</code></td><td class="gauche">other characters are matched as they are</td></tr>
+</table></div>
+<p>Example: a first name with a capital then lowercase letters is written <code>^[A-Z][a-z]+$</code>. “Lou” passes; “lou” and “LOU” don't.</p>
+<p>Watch out for the trap: without <code>^</code> and <code>$</code>, the pattern looks for <b>a piece</b> of the text. <code>[0-9]{2}</code> finds two digits… even inside “12345”!</p>`,
+  enigme: `<p>Write a pattern that <b>accepts all the real labels</b> and <b>rejects all the fake ones</b>. The sorting updates with every letter you type: watch which labels get through, and fix your pattern until everything is green. Then run the sorting!</p>`,
+  widget: W.trieuse({
+    garder: ['ELF-042', 'REINDEER-117', 'SANTA-008', 'SLEIGH-300', 'SNOW-999', 'TREE-024'],
+    jeter: ['elf-042', 'REINDEER-17', 'SANTA-0089', 'KERE_666', 'TREE-12A', '-123', 'NOEL-12!', 'ELF-O42'],
+    depart: '',
+  }),
   indices: [
-    'First put each situation in its family: success (2xx), moving (3xx), visitor\'s fault (4xx) or server\'s fault (5xx). Then only 2 or 3 codes are left each time.',
-    '401 = the server doesn\'t know who you are; 403 = it does, but the answer is no. 301 = moved for good; 302 = for a while. 500 = the server has a bug; 503 = it\'s overwhelmed. 201 = something new was created.',
+    'A real label is: CAPITAL LETTERS, a hyphen, then exactly 3 digits. Translate each part into a brick: [A-Z]+ then - then [0-9]{3}.',
+    'Without ^ at the start and $ at the end, SANTA-0089 gets through (it does contain “SANTA-008”). The full pattern: ^[A-Z]+-[0-9]{3}$',
   ],
-  lecon: `<p>When you visit a website, your browser (the <b>client</b>) sends a <b>request</b> to a distant computer (the <b>server</b>): “give me the page <code>/good-children-list</code>”. The server answers with the page… and a <b>code</b>.</p>
-<table class="tableau"><tr><th>Family</th><th>Meaning</th></tr>
-<tr><td><b>2xx</b></td><td>✅ Success</td></tr>
-<tr><td><b>3xx</b></td><td>↪️ Redirection: look elsewhere</td></tr>
-<tr><td><b>4xx</b></td><td>🙋 Client error (wrong address, access forbidden…)</td></tr>
-<tr><td><b>5xx</b></td><td>🔥 Server error</td></tr></table>
-<p>The answers: 201, 301, 302, 401, 403, 404, 429, 500, 503. Codes 200 (all good) and 418 were no use here.</p>
-<p>This language is called <b>HTTP</b> (the “http” at the start of web addresses). And code <b>418 “I'm a teapot”</b> comes from an April Fools' joke in 1998… which was kept, for the love of the joke.</p>
-<p>Code <b>429</b> protects websites against attacks like the Ker's: when someone sends too many requests, the server makes them wait instead of collapsing.</p>
-<p>Even before the request, your computer asks a <b>DNS server</b> for the IP address of <code>www.north-pole.xmas</code>: DNS is the Internet's phone book, turning names into numbers.</p>
+  lecon: `<p>A pattern that worked: <code>^[A-Z]+-[0-9]{3}$</code>, meaning “from start to end: capital letters, a hyphen, exactly three digits”.</p>
+<p>All the Ker's fake labels were rejected: <code>elf-042</code> (lowercase), <code>REINDEER-17</code> (2 digits), <code>SANTA-0089</code> (4 digits), <code>KERE_666</code> (an underscore), <code>TREE-12A</code> (a letter at the end), <code>-123</code> (no name), <code>NOEL-12!</code> and <code>ELF-O42</code>… with the <b>letter O</b> instead of a zero. Nice catch, robot!</p>
+<p><b>Regular expressions</b> are a mini-language found in almost every programming language. There are often several right patterns: <code>^[A-Z]+-\\d{3}$</code> works too (<code>\\d</code> = a digit).</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>Some websites' “404” pages are little works of art: go and look for a few!</li>
-<li>On sale days or when concert tickets go on sale, many websites return 503 errors: too many people at once.</li>
+<li>When a form tells you “invalid email address”, it's often a regex that checked.</li>
+<li>A 4-digit PIN code is <code>^[0-9]{4}$</code> (“exactly 4 digits”).</li>
+<li>Developers use them to search and replace text in thousands of files at once.</li>
 </ul>`,
   fragment: [12, '01001100'],
 },
@@ -803,56 +793,77 @@ print(cookies)</pre>
 /* ======================= DAY 16 ====================== */
 {
   jour: 16, piece: piece(16), particules: particules(16), couleurs: couleurs(16),
-  univers: 'The Wrapping Room',
-  emoji: '🏷️',
-  concept: 'Regular expressions',
+  univers: 'The Photo Studio',
+  emoji: '🎬',
+  concept: 'Images and compression',
   givrin: {
-    ricane: "My robot only understands a witch's spell. One crooked tag, and whoosh: the gift goes into the shredder.",
+    ricane: "This week, everyone's rushing to the cinema to see the Avengers. Pfft. The REAL film of the winter is my idol's. I made the poster myself… and I compressed it. Good luck seeing it!",
     piques: [
-      "Wrong! Your tag has just turned into confetti.",
-      "Wrong. You read patterns the way a hen reads the newspaper.",
-      "No! Read the pattern again: my robot forgives nothing. It takes after me.",
+      "Wrong! My idol has never looked like a squashed snowman.",
+      "Wrong. Count your squares again. I'm counting your mistakes… and I love it.",
+      "No! Even a projector dropped into a frozen lake would show it better.",
     ],
-    fuite: "You can read regular expressions?! Nobody reads those! I'm running away!",
+    fuite: "You saw the poster?! Then you know what's waiting for you on the 24th… I'm off to book a front-row seat!",
   },
-  chrono: 1200,
-  histoire: `<p>In the Wrapping Workshop, a robot sorts the gift tags. The Ker has set its <b>pattern</b> so that it rejects almost everything: the tag must carry a name of the right length and a <b>December day before Christmas</b>, from 01 to 24. The pattern is written in a strange language: a <b>regular expression</b>.</p>`,
-  cours: `<p>A <b>regular expression</b> is like a <b>police sketch</b> of a text: it doesn't say exactly which text is expected, but what it must <b>look like</b>.</p>
-<p>For example, the sketch “exactly 3 digits” accepts <code>007</code> and <code>123</code>, but rejects <code>12</code> (too short), <code>1234</code> (too long) and <code>abc</code> (not digits).</p>
-<p>To check a tag, you move <b>at the same time</b> through the pattern and through the tag, piece by piece, from left to right. If a single piece doesn't match, the tag is rejected. The table under the pattern explains what each piece means.</p>
-<p>Two extra tools: <code>{2,5}</code> means “between 2 and 5 times” (<code>[0-9]{2,5}</code> accepts <code>12</code> and <code>12345</code>, but not <code>1</code> nor <code>123456</code>). And <code>(cat|dog)</code> means “a choice: cat or dog”: the piece must match one of the options.</p>`,
-  enigme: `<div class="motif"><code>^[A-Z][a-z]{2,5}-(0[1-9]|1[0-9]|2[0-4])$</code></div>
-<table class="tableau legende-regex">
-<tr><td><code>^</code></td><td>start of the tag</td></tr>
-<tr><td><code>[A-Z]</code></td><td>one capital letter (A to Z)</td></tr>
-<tr><td><code>[a-z]{2,5}</code></td><td>2 to 5 lowercase letters (a to z, no accents)</td></tr>
-<tr><td><code>-</code></td><td>a hyphen</td></tr>
-<tr><td><code>( … | … | … )</code></td><td>a choice: one of the pieces separated by <code>|</code></td></tr>
-<tr><td><code>0[1-9]</code></td><td>a 0 followed by a digit from 1 to 9 (01 to 09)</td></tr>
-<tr><td><code>1[0-9]</code></td><td>a 1 followed by a digit from 0 to 9 (10 to 19)</td></tr>
-<tr><td><code>2[0-4]</code></td><td>a 2 followed by a digit from 0 to 4 (20 to 24)</td></tr>
-<tr><td><code>$</code></td><td>end of the tag (nothing after it!)</td></tr>
-</table>
-<p>Here are the tags, in the order they arrived:</p>
-<div class="etiquettes"><span>Felix-25</span><span>Finn-06</span><span>Ed-10</span><span>Ruth-7</span><span>Rosa-21</span><span>Zoé-14</span><span>Oliviero-11</span><span>Omar-15</span><span>AMY-09</span><span>Sky-00</span><span>Sven-02</span><span>Tom_13</span><span>Ted-32</span><span>Tia-24</span></div>
-<p>The <b>first letters</b> of the tags accepted by the robot, in order, spell the password.</p>`,
-  reponses: ['c228874eced9b802bd4af2bae64dc7b23108d6b874a3865bad13d3fffd45df28'],
-  placeholder: 'The word…',
+  histoire: `<p>In the Photo Studio, they were preparing the poster for the big film of the winter: the one hitting cinemas this week that everyone is waiting for. The Ker hacked the photographer's computer. She replaced the poster with one for <b>her idol's</b> film… then <b>compressed</b> it, so nobody can see it without repainting it square by square.</p>`,
+  cours: `<p>A digital picture is a <b>grid of little colored squares</b>: the <b>pixels</b> (remember day 4). To save it, the computer writes down the color of each pixel, row by row.</p>
+<p>The problem: a photo contains millions of pixels, and the file quickly gets very heavy. So we <b>compress</b> it: we write the same information <b>in a shorter way</b>, so it takes up less space and travels faster.</p>
+<p>The simplest trick: instead of saying “white, white, white, red, red”, we say “<b>3 whites, 2 reds</b>”. In short, each color gets a letter: <code>3W 2R</code>. First a <b>number</b> (how many pixels in a row), then a <b>letter</b> (which color).</p>
+<p>To get the picture back, we do the opposite: <code>3W 2R 1W</code> → ⬜⬜⬜🟥🟥⬜</p>`,
+  enigme: `<div class="note">
+<p>🎬 <b>The poster, compressed by the Ker</b></p>
+<p>Each line of the code is one row of the picture, read from left to right: <code>7W 1I 7W</code> = 7 white pixels, 1 ice blue, 7 white.</p>
+<p>The colors: <b>W</b> = white, <b>I</b> = ice blue, <b>N</b> = navy blue, <b>R</b> = red, <b>B</b> = black. The picture is <b>15 pixels</b> wide and <b>20</b> high, and every square starts out white.</p>
+</div>
+<p>Repaint the poster. <b>What title is written at the bottom of the poster?</b></p>`,
+  widget: W.pixelsCouleurs({
+    lignes: [
+      '7W 1I 7W',
+      '3W 1I 3W 1I 3W 1I 3W',
+      '1W 1I 1W 1I 2W 3I 2W 1I 1W 1I 1W',
+      '1W 4I 1W 3I 1W 4I 1W',
+      '1W 13I 1W',
+      '2W 11N 2W',
+      '1W 1N 2W 7N 2W 1N 1W',
+      '1W 2N 3W 3N 3W 2N 1W',
+      '1W 3N 2R 3N 2R 3N 1W',
+      '1W 13N 1W',
+      '2W 1N 1B 1W 1B 1W 1B 1W 1B 1W 1B 1N 2W',
+      '2W 1N 1W 1B 1W 1B 1W 1B 1W 1B 1W 1N 2W',
+      '3W 9N 3W',
+      '4W 1N 1W 1N 1W 1N 1W 1N 4W',
+      '15W',
+      '1W 3R 1W 1R 2W 1R 1W 3R 2W',
+      '1W 1R 3W 2R 1W 1R 1W 1R 2W 1R 1W',
+      '1W 2R 2W 1R 1W 2R 1W 1R 2W 1R 1W',
+      '1W 1R 3W 1R 2W 1R 1W 1R 2W 1R 1W',
+      '1W 3R 1W 1R 2W 1R 1W 3R 2W',
+    ],
+    largeur: 15,
+    palette: [
+      { l: 'W', nom: 'white', c: '#ffffff' },
+      { l: 'I', nom: 'ice blue', c: '#8fd3fb' },
+      { l: 'N', nom: 'navy blue', c: '#1c2d5a' },
+      { l: 'R', nom: 'red', c: '#d62839' },
+      { l: 'B', nom: 'black', c: '#111318' },
+    ],
+  }),
+  reponses: ['e16079d82df984a62b5f4ace7933e5e0b7c18da1d2427086c6a531256f91ec17', 'add224d5c309ce50a463682f90a49630555b67768bdf288736ad317b2577b4b0', '3c56ec506225eac14054db49ab6c4f48118282308815fcd1e6f30b65621defcd', '0d0e19dbeb8c6e74084700f87e77d0bb6f7770dbefd461afe64de31201beb9ca', 'afd0b3ea9a5a55880d7bf40dea5de6f166950845918e4f2773c97b9bf985a1bf', '340c71c1b973d85c68e8bd48c3d8f406e6d5bf089870423eb84503f1a6947239'],
+  placeholder: 'The title…',
   indices: [
-    'Check each tag piece by piece: 1 capital letter, then 2 to 5 lowercase letters with no accent (so a name of 3 to 6 letters in all), then a hyphen, then a number from 01 to 24 written with 2 digits, then nothing else.',
-    'Traps: a name too short (Ed) or too long (Oliviero), an accent (Zoé), an impossible day (00, 25, 32), a single digit (7), an underscore instead of a hyphen (Tom_13), extra capital letters (AMY). 5 tags are accepted.',
+    "Start at the top. Row 2: 3W 1I 3W 1I 3W 1I 3W, that is 3 white, 1 ice blue, 3 white… Each row adds up to 15 squares. Hover over a square: its line lights up in the code, and a correct row gets a ✓.",
+    "At the top: an ice crown, red eyes and fangs. It's Kryos, the Ker's idol! The title is painted in red in the last 5 rows: 3 letters, the word you see at the very end of films.",
   ],
-  lecon: `<p>The accepted tags were <b>F</b>inn-06, <b>R</b>osa-21, <b>O</b>mar-15, <b>S</b>ven-02 and <b>T</b>ia-24 → <b>FROST</b> ❄️</p>
-<p>The rejected ones: <code>Felix-25</code> and <code>Ted-32</code> (days after 24), <code>Ed-10</code> (only one lowercase letter), <code>Ruth-7</code> (only one digit), <code>Zoé-14</code> (“é” is not between a and z!), <code>Oliviero-11</code> (too many lowercase letters: 7), <code>AMY-09</code> (capital letters after the A), <code>Sky-00</code> (00 matches none of the three choices), <code>Tom_13</code> (an underscore instead of a hyphen).</p>
-<p><b>Regular expressions</b> (or <i>regex</i>) are a mini-language for describing text patterns. They exist in almost every programming language.</p>
+  lecon: `<p>“<b>KRYOS: THE END</b>” 🎬! The Ker's idol, of course… See you on the 24th to show him who really writes the end of this story.</p>
+<p>This kind of code is called <b>RLE</b> (<i>Run-Length Encoding</i>): instead of writing “white” 7 times, we write <code>7W</code>.</p>
+<p>The raw picture has <b>300 pixels</b> (15 × 20). The code only describes <b>148 runs</b>: half as much to write, and the gain is huge on a big picture full of plain areas! And when a picture only has <b>2 colors</b>, you can even drop the letters, since the colors must alternate. <b>Fax machines</b> did exactly that: a page of text is mostly white, with runs of black.</p>
+<p>RLE is excellent for big plain areas (a sky, a blank page), but bad for detailed photos, where the color changes at every pixel. It's a <b>lossless</b> compression: you get the exact picture back. The <b>JPEG</b> format compresses <b>with loss</b>: it throws away details the eye barely notices, to get files about 10 times lighter.</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>When a form tells you “invalid email address”, a regex often did the checking.</li>
-<li>A US ZIP code is <code>^[0-9]{5}$</code>.</li>
-<li>Developers use them to search and replace text across thousands of files at once.</li>
-</ul>
-<h4>🧪 Try it yourself</h4>`,
-  apresReussite: W.terrainRegex('^[A-Z][a-z]{2,5}-(0[1-9]|1[0-9]|2[0-4])$', ['Felix-25', 'Finn-06', 'Ed-10', 'Ruth-7', 'Rosa-21', 'Zoé-14', 'Oliviero-11', 'Omar-15', 'AMY-09', 'Sky-00', 'Sven-02', 'Tom_13', 'Ted-32', 'Tia-24']),
+<li><b>.zip</b> files and <b>.png</b> pictures use lossless compressions, smarter than RLE.</li>
+<li>Photos (<b>.jpg</b>), music (<b>.mp3</b>) and streamed films use lossy compressions.</li>
+<li>🍿 And the real film of 16 December? <i>Avengers: Doomsday</i> hits French cinemas that day (18 December in the US). The Ker is boycotting it.</li>
+</ul>`,
   fragment: [13, '01000001'],
 },
 
@@ -863,76 +874,97 @@ print(cookies)</pre>
   emoji: '📚',
   concept: 'Databases (SQL)',
   givrin: {
-    ricane: "I've cut the register in two: the children on one side, their gifts on the other. Good luck gluing the pieces back together.",
+    ricane: "My accomplice is hiding in the children's list, and he's already stolen a present. Thousands of rows… well, lots. Good luck!",
     piques: [
-      "Wrong! You've just given marbles to a little horror. I'm starting to like you.",
-      "Query error! Your join looks like a tangled string of fairy lights.",
-      "No. The database just sighed. Yes it did, I heard it.",
+      "Wrong! That present is still tucked up safe and warm. Look harder.",
+      "Error! You read the list backwards, like an elf who's had too much hot chocolate.",
+      "No. The database sighed. Yes, yes, I heard it.",
     ],
-    fuite: "SELECT exit FROM chalet… I'm vanishing from the database!",
+    fuite: "SELECT exit FROM chalet WHERE ker = 'me'… I'm vanishing from the database!",
   },
-  chrono: 1200,
-  histoire: `<p>In the Library, the register of children is no longer an old spellbook: it's a <b>database</b>. But the Ker has cut it into <b>two tables</b>: the children on one side, the gifts on the other. To find the password, you need to glue them back together… using the query it left on the screen.</p>`,
-  cours: `<p>A <b>database</b> is a set of big, well-organized tables: each <b>row</b> describes one thing (a child, a gift) and each <b>column</b> one piece of information about it (a name, a price…).</p>
-<p>To ask it a question, you write a <b>query</b> in <b>SQL</b>. Its keywords are plain English:</p>
-<div class="defilement"><table class="tableau compact">
-<tr><td><code>SELECT</code></td><td class="gauche">pick (the column to show)</td></tr>
-<tr><td><code>FROM</code></td><td class="gauche">from (which table)</td></tr>
-<tr><td><code>JOIN … ON …</code></td><td class="gauche">glue on a second table: each row is matched with the rows of the other table that meet the condition after ON</td></tr>
-<tr><td><code>WHERE</code></td><td class="gauche">only the rows where…</td></tr>
-<tr><td><code>AND</code></td><td class="gauche">and (both conditions must be true)</td></tr>
-<tr><td><code>ORDER BY … DESC</code></td><td class="gauche">sort the result by… in descending order (from biggest to smallest)</td></tr>
-</table></div>
-<p>With two tables, each one is often given a <b>nickname</b> (an <i>alias</i>): <code>FROM kids k</code> means “the kids table, which I'll call k”. Then <code>k.good</code> means the good column of the kids table.</p>
-<p>A join example: if a gift has <code>kid_id = 4</code>, it's meant for the child whose <code>id</code> is 4.</p>`,
-  enigme: `<p>Here is the query the Ker left behind:</p>
-<pre class="code sql"><span class="mot">SELECT</span> g.gift
-<span class="mot">FROM</span> kids k
-<span class="mot">JOIN</span> gifts g <span class="mot">ON</span> g.kid_id = k.id
-<span class="mot">WHERE</span> k.good = 'yes'
-  <span class="mot">AND</span> g.price &lt; 30
-<span class="mot">ORDER BY</span> g.price <span class="mot">DESC</span>;</pre>
-<p class="petit">Translation: “Glue each gift to the child it's meant for. Keep only the gifts of good children that cost less than 30, and sort them from most to least expensive. Show the names of the gifts.”</p>
-<div class="deux-tables">
-<div><p>Table <code>kids</code> (alias <code>k</code>):</p>
-<div class="defilement"><table class="tableau table-sql">
-<tr><th>id</th><th>name</th><th>city</th><th>good</th></tr>
-<tr><td>1</td><td>Zoe</td><td>York</td><td>yes</td></tr>
-<tr><td>2</td><td>Hugo</td><td>London</td><td>no</td></tr>
-<tr><td>3</td><td>Adam</td><td>Leeds</td><td>yes</td></tr>
-<tr><td>4</td><td>Ines</td><td>Bristol</td><td>yes</td></tr>
-<tr><td>5</td><td>Malo</td><td>York</td><td>no</td></tr>
-<tr><td>6</td><td>Rose</td><td>London</td><td>yes</td></tr>
-</table></div></div>
-<div><p>Table <code>gifts</code> (alias <code>g</code>):</p>
-<div class="defilement"><table class="tableau table-sql">
-<tr><th>id</th><th>kid_id</th><th>gift</th><th>price</th></tr>
-<tr><td>1</td><td>3</td><td>Gloves</td><td>18</td></tr>
-<tr><td>2</td><td>2</td><td>Marbles</td><td>26</td></tr>
-<tr><td>3</td><td>1</td><td>Crayons</td><td>8</td></tr>
-<tr><td>4</td><td>6</td><td>Console</td><td>250</td></tr>
-<tr><td>5</td><td>4</td><td>Atlas</td><td>24</td></tr>
-<tr><td>6</td><td>5</td><td>Ice skates</td><td>12</td></tr>
-<tr><td>7</td><td>6</td><td>Magic set</td><td>27</td></tr>
-<tr><td>8</td><td>1</td><td>Igloo tent</td><td>15</td></tr>
-<tr><td>9</td><td>3</td><td>Robot</td><td>45</td></tr>
-</table></div></div>
+  histoire: `<p>In the Library, the big list of children isn't an old spellbook any more: it's a <b>database</b>. The Ker slipped an <b>accomplice</b> into it… who has already stolen a present! On the desk, she left a little note to taunt the elves.</p>
+<p>There's only one way to question the database: the elves' <b>SQL console</b>.</p>`,
+  cours: `<p>A <b>database</b> stores information in <b>tables</b>, like a spreadsheet: one row per child, one column per piece of information. To ask it a question, you write a <b>query</b> in <b>SQL</b>. Examples with the <code>reindeer</code> table:</p>
+<pre class="code">SELECT * FROM reindeer</pre>
+<p>“Show all the columns (<code>*</code>) of the reindeer table.”</p>
+<pre class="code">SELECT name, speed FROM reindeer
+WHERE speed > 60 AND red_nose = 'no'</pre>
+<p>“Only the name and speed, of the reindeer faster than 60 <b>and</b> without a red nose.” Text goes in quotes: <code>'no'</code>.</p>
+<pre class="code">SELECT * FROM reindeer
+ORDER BY speed DESC LIMIT 1</pre>
+<p>“Sort from fastest to slowest (<code>DESC</code>), and keep only the first row.”</p>
+<p>The words in capitals (SELECT, FROM, WHERE, AND, ORDER BY, LIMIT) can also be written in lowercase.</p>`,
+  enigme: `<div class="note">
+<p>📝 <b>The Ker's note</b></p>
+<p>“My accomplice is hiding in the list: he's the only one over 100 years old. Last night, he stole <b>the most expensive present of a good child from his town</b>. Good luck finding it, hee hee!”</p>
 </div>
-<p>The <b>initials of the gifts</b> in the result, in order, spell the password.</p>`,
-  reponses: ['39c71eda91518913a57768c7920995c89eeb8baa2a5c70d6a5103c8fe866b796'],
-  placeholder: 'The word…',
+<p>Query the <code>list</code> table to unmask the accomplice, then find the stolen present. <b>Which present was stolen?</b></p>`,
+  widget: W.sql({
+    tables: {
+      list: {
+        colonnes: ['name', 'city', 'age', 'good', 'gift', 'price'],
+        lignes: [
+          ['Zoe', 'Strasbourg', 8, 'yes', 'Telescope', 89],
+          ['Harry', 'Strasbourg', 10, 'no', 'Games console', 299],
+          ['Lily', 'Strasbourg', 6, 'yes', 'Doll', 25],
+          ['Isla', 'York', 9, 'yes', 'Bike', 189],
+          ['Adam', 'York', 5, 'yes', 'Spinning top', 12],
+          ['Lucy', 'Leeds', 6, 'yes', 'Reindeer plush', 22],
+          ['George', 'Leeds', 11, 'yes', 'Robot kit', 119],
+          ['Noah', 'Strasbourg', 9, 'yes', 'Jigsaw puzzle', 18],
+          ['Rose', 'York', 12, 'no', 'Drone', 149],
+          ['Tom', 'Bath', 10, 'yes', 'Model boat', 49],
+          ['Lou', 'Brighton', 8, 'yes', 'Roller skates', 69],
+          ['Jade', 'Strasbourg', 7, 'no', 'Scooter', 79],
+          ['Paul', 'Oxford', 9, 'yes', 'Skis', 159],
+          ['Chloe', 'Leeds', 9, 'no', 'Ice skates', 59],
+          ['Leo', 'York', 8, 'yes', 'Sledge', 45],
+          ['Anna', 'Bath', 7, 'no', 'Raincoat', 35],
+          ['Theo', 'Brighton', 11, 'no', 'Surfboard', 199],
+          ['Max', 'Strasbourg', 11, 'yes', 'Magic book', 15],
+          ['Megan', 'Oxford', 12, 'no', 'Snowboard', 249],
+          ['Emma', 'York', 7, 'yes', 'Ukulele', 39],
+          ['Jack', 'Bath', 12, 'yes', 'Camera', 129],
+          ['Alice', 'Brighton', 5, 'yes', 'Toy kitchen', 34],
+          ['Hailstone', 'Strasbourg', 1000, 'no', 'Bag of ice cubes', 0],
+          ['Oliver', 'Leeds', 8, 'yes', 'Board game', 29],
+          ['Ethan', 'Oxford', 6, 'yes', 'Bobble hat', 14],
+          ['Sam', 'York', 10, 'no', 'Headphones', 99],
+          ['Lena', 'Bath', 6, 'yes', 'Ugly sweater', 25],
+          ['Ralph', 'Brighton', 10, 'yes', 'Microscope', 79],
+          ['Amber', 'Strasbourg', 5, 'yes', 'Snowman plush', 30],
+          ['Mila', 'Leeds', 4, 'yes', 'Xylophone', 19],
+          ['Clara', 'Oxford', 8, 'yes', 'Snow globe', 17],
+          ['Arthur', 'Bath', 9, 'no', 'Kite', 19],
+          ['Iris', 'Brighton', 7, 'yes', 'Chemistry set', 44],
+          ['Victor', 'Oxford', 10, 'yes', 'Head torch', 28],
+        ],
+      },
+      reindeer: {
+        colonnes: ['name', 'speed', 'red_nose', 'age'],
+        lignes: [
+          ['Dasher', 62, 'no', 7], ['Dancer', 55, 'no', 9], ['Prancer', 58, 'no', 6], ['Vixen', 49, 'no', 8], ['Comet', 71, 'no', 5],
+          ['Cupid', 52, 'no', 10], ['Donner', 66, 'no', 7], ['Blitzen', 69, 'no', 4], ['Rudolph', 74, 'yes', 6],
+        ],
+      },
+    },
+  }),
+  reponses: ['b0d60e51e5f662c02c1921910e0c803912582119882126275fc28dd9f87cfdd6', '2807bde9fc94820c3e250c545611b2782e21548bf98b69bb025702267a9631eb', 'eb21b9a52a2ac09f0cc74115c9c0c0aae4e2af57ed9ea742734e4d8efecac1ba'],
+  placeholder: 'The stolen present…',
   indices: [
-    'For each gift, find its child using kid_id (it\'s the child\'s id). Cross out the gifts of children who aren\'t good, then the ones that cost 30 or more.',
-    '5 gifts are left. Sort them from most to least expensive (DESC), then read their initials. Watch out for the Marbles and the Ice skates: they\'re meant for children who aren\'t good.',
+    'Start by unmasking the accomplice: SELECT * FROM list WHERE age > 100. Make a note of his town.',
+    "You need two conditions joined by AND (the accomplice's town, and good = 'yes'), then ORDER BY price DESC to get the most expensive present first.",
   ],
-  lecon: `<p>The query returns 5 rows: <b>M</b>agic set (27, Rose), <b>A</b>tlas (24, Ines), <b>G</b>loves (18, Adam), <b>I</b>gloo tent (15, Zoe) and <b>C</b>rayons (8, Zoe) → <b>MAGIC</b> ✨</p>
-<p>Left out: the Marbles and the Ice skates (meant for Hugo and Malo, who aren't good), the Console and the Robot (30 or more).</p>
-<p>A <b>database</b> stores information in <b>tables</b>. Rather than writing everything in one huge table (and copying Zoe's city next to each of her gifts), the information is split up and linked by a number: that's a <b>relational</b> database, and the <b>join</b> (<code>JOIN</code>) glues the pieces back together when you ask the question.</p>
-<p><b>SQL</b> was invented in the 1970s… and it's still used everywhere today. With 10 rows, you can do it by hand. A real database can hold <b>billions</b> of rows: the computer still answers in a fraction of a second.</p>
+  lecon: `<p>The accomplice was <b>Hailstone</b>, 1000 years old, from Strasbourg (<code>WHERE age > 100</code>). Then:</p>
+<pre class="code">SELECT name, gift, price FROM list
+WHERE city = 'Strasbourg' AND good = 'yes'
+ORDER BY price DESC LIMIT 1</pre>
+<p>→ Zoe's <b>Telescope</b> 🔭 (89)! If you'd forgotten <code>good = 'yes'</code>, you'd have landed on Harry's games console, and he wasn't good; and without the town, on Isla's bike, in York.</p>
+<p>A <b>database</b> stores information in <b>tables</b>, and <b>SQL</b> lets you ask them questions: filter (<code>WHERE</code>), sort (<code>ORDER BY</code>), choose the columns (<code>SELECT</code>)… It was invented in the 1970s and is still used everywhere. A real database can hold <b>billions</b> of rows: the computer still answers in a fraction of a second.</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>Your social media account, your school grades, your online orders, your bank account: everything is stored in databases.</li>
-<li>A famous attack, <b>SQL injection</b>, consists of slipping SQL code into a form to trick the database. Developers must always protect against it!</li>
+<li>Your social media account, your school grades, your online orders, your bank account: they're all stored in databases.</li>
+<li>A famous attack, <b>SQL injection</b>, means slipping SQL code into a form to trick the database. Developers must always protect against it!</li>
 </ul>`,
   fragment: [6, '01010100'],
 },
@@ -944,15 +976,14 @@ print(cookies)</pre>
   emoji: '🐞',
   concept: 'Bugs and debugging',
   givrin: {
-    ricane: "I'm hiding in a single line of this program. Just one. Find me, if you can…",
+    ricane: "I'm hiding in a single line of this program. Just one, in the wrong place. Fix it, if you can…",
     piques: [
-      "Wrong! That line is innocent. Like me.",
-      "You're accusing anyone! You need evidence, inspector.",
+      "Wrong! Your robot is even more lost than before.",
+      "You're moving lines at random! You need evidence, inspector.",
       "No. Explain the program to a rubber duck: at least it thinks.",
     ],
     fuite: "Debugged! I've been debugged! Aaaaah!",
   },
-  chrono: 1200,
   histoire: `<p>On <b>September 9, 1947</b>, computer scientist <b>Grace Hopper</b>'s team found a real moth stuck inside the Mark II computer. They taped it into their logbook with the note: “first actual case of bug being found”. Today, in the Toy Hospital, the sleigh-loading robot has a bug… and the Ker is hiding inside it!</p>`,
   cours: `<p>A <b>bug</b> is a mistake in a program: the computer does exactly what was written… but it's not what we wanted! To find it, you need to be able to read the program. Here's what you need:</p>
 <ul>
@@ -963,20 +994,24 @@ print(cookies)</pre>
 </ul>
 <p>The best way to find a bug: <b>play the computer</b>. Follow the program line by line, writing down on paper what each box holds after each line.</p>`,
   enigme: `<p>The robot must add up the weights of the gifts to load onto the sleigh, and warn if they go over 20 kg. There are 5 gifts (4, 1, 5, 2 and 3 kg): the total should be <b>15 kg</b>… but the robot displays <b>3</b>!</p>
-<p><b>Click the line that contains the bug.</b></p>`,
-  widget: W.debogage([
-    'weights = [4, 1, 5, 2, 3]',
-    'for i from 0 to 4:',
-    '    total = 0',
-    '    total = total + weights[i]',
-    'if total > 20:',
-    '    display("Too heavy!")',
-    'else:',
-    '    display(total)',
-  ]),
+<p><b>Run the robot</b> to see what it does, round by round. Find the line that's in the wrong place, move it with <b>▲ ▼</b>, then run the robot again: it must display 15!</p>
+<div class="rappel">📌 A line placed under “for” is <b>indented</b>: it's done again in every round. Above it, it's only done once. Running the original program is free; every <b>modified</b> program you run counts as one attempt.</div>`,
+  // The “total” lines can be moved; BOUCLE = the “for” line. At the start, both are inside the loop (the bug).
+  widget: W.debogage({
+    poids: [4, 1, 5, 2, 3],
+    depart: ['BOUCLE', 'init', 'add'],
+    lignes: {
+      debut: 'weights = [4, 1, 5, 2, 3]',
+      boucle: 'for i from 0 to 4:',
+      init: 'total = 0',
+      add: 'total = total + weights[i]',
+      fin: ['if total > 20:', '    display("Too heavy!")', 'else:', '    display(total)'],
+    },
+    trop: 'Too heavy!',
+  }),
   indices: [
-    'Play the computer: write down the value of total after each line, round after round. What is total at the end of round 1? And at the end of round 2?',
-    'In round 2 (i = 1), total should go from 4 to 5… Look at which line is done just before the addition, in every round. It\'s indented: so it\'s INSIDE the loop.',
+    'Run the robot and look at the table: in round 2, total should go from 4 to 5… What is it just before the weight is added?',
+    'Total starts again from 0 in every round: a line is done again when it should only be done once, right at the start. Which one? Take it out of the loop.',
   ],
   lecon: `<p>The bug was on <b>line 3</b>: <code>total = 0</code> is indented, so it's <b>inside</b> the loop. In every round, the total is reset to zero before adding the next weight! At the end, it only holds the last weight: 3. The fix: move that line out of the loop, so it's only done once, at the start.</p>
 <pre class="code">total = 0
@@ -1000,45 +1035,52 @@ for i from 0 to 4:
   emoji: '🔐',
   concept: 'Passwords and brute force',
   givrin: {
-    ricane: "My ice computer tests 10 trillion passwords per second. Your little secret will last… about as long as a sneeze.",
+    ricane: "I locked the present safe with MY password. Ten characters, uncrackable. The elves tried brute force: they're still at it, hee hee.",
     piques: [
-      "Cracked! Even my granny, frozen since the year 1000, would have guessed it.",
-      "Ha! I found that password before you'd finished typing it.",
-      "Longer, come on! Your password is as short as your victory will be.",
+      "Wrong! The safe doesn't open with random words, nosy parker.",
+      "No! And stop snooping on my profile, it's private. Well… public. But private all the same.",
+      "Wrong! You'll NEVER find it. Nobody knows my favourite's name. Apart from my 312 followers.",
     ],
-    fuite: "A million years?! I don't have time to wait, I've got other Christmases to ruin!",
+    fuite: "How did you guess?! I'm deleting my Kerebook account and running off to the other end of the ice!",
   },
-  chrono: 1200,
-  histoire: `<p>In the Vault Room, the vaults' <b>Ker</b> has plugged in an ice computer a thousand times more powerful than an ordinary hacker's: it tests <b>10 trillion passwords per second</b>! The gift vault needs a new password to protect it.</p>`,
-  cours: `<p>A hacker who doesn't know your password can ask a computer to <b>try them all</b>, one by one, until it hits the right one: that's a <b>brute-force attack</b> (you already used one against the Caesar cipher on day 3!).</p>
-<p>To resist it, the number of <b>possible combinations</b> has to be gigantic. Think of a combination padlock:</p>
-<ul>
-<li>with 3 wheels of 10 digits: 10 × 10 × 10 = <b>1,000</b> combinations;</li>
-<li>with 4 wheels: 10 × 10 × 10 × 10 = <b>10,000</b> combinations.</li>
-</ul>
-<p>Every extra wheel multiplies the number of combinations. A password works the same way: each character is a “wheel”, and the number of possible symbols (lowercase, capitals, digits, signs…) is the number of notches on each wheel. Now find out what matters most!</p>`,
-  enigme: `<p>Invent a password that the Ker's ice computer would need <b>at least a million years</b> to find by trying every combination. Watch carefully what makes the time climb fastest!</p>
-<p class="alerte">🚫 Never type one of your real passwords here: invent a new one!</p>`,
-  widget: W.motDePasse(1e13, 1e6, ['123456', '123456789', '12345678', 'password', 'qwerty', 'azerty', 'letmein', 'iloveyou', 'admin', 'welcome', 'monkey', 'dragon', 'football', 'christmas', 'merrychristmas', 'santa', 'santaclaus', 'noel', 'joyeuxnoel', 'motdepasse', '000000', '111111', 'abc123', 'chocolate', 'sunshine']),
+  histoire: `<p>In the Vault, the Ker locked the <b>present safe</b> with her own password. The elves fired up their old computer to try every combination… with no luck.</p>
+<p>But the Ker has one big flaw: she shares <b>her whole life</b> on her favourite social network, <b>Kerebook</b>. And her profile is public…</p>`,
+  cours: `<p>The dumbest way to crack a password is called <b>brute force</b>: trying <b>every</b> combination, one by one. The number of combinations is:</p>
+<p class="centre"><b>(number of possible characters)<sup>length</sup></b></p>
+<p>Example: a 4-digit code is 10 × 10 × 10 × 10 = 10,000 combinations: a computer tries them in a split second. But with 10 characters chosen from the 26 letters and 10 digits, there are 36<sup>10</sup> of them: more than <b>3 million billion</b>!</p>
+<p>So hackers are clever: before brute force, they try what the person <b>probably</b> chose. Their children's names, their cat's name, their date of birth… And lots of people post that information themselves on social media! That's <b>social engineering</b>: hacking the person rather than the machine.</p>`,
+  enigme: `<p>Open the safe by finding <b>the Ker's password</b>. Investigate her Kerebook profile: every detail counts. (You can also launch the elves' brute-force attack… just to see.)</p>
+<p>🚫 Nothing personal here: you guess this password, you don't make one up!</p>`,
+  widget: W.kerebook({
+    profil: { nom: 'The Safe Ker', avatar: '👹', bio: 'Keeper of safes · Ice cube fan · 312 followers' },
+    longueur: 10, alphabet: 36, vitesse: 1000,
+    posts: [
+      { date: 'Dec 1, 2026', texte: 'New password for the present safe 🔐 10 characters, letters and numbers. The elves can keep trying 😎 #uncrackable', likes: 66,
+        commentaires: [{ auteur: 'Snow Ker', texte: "Let me guess: you used your favourite again 😂" }, { auteur: 'The Safe Ker', texte: 'Shhh!!! 🤫' }] },
+      { date: 'Nov 28, 2026', texte: 'My little family ❤️ Waddle, my favourite penguin, Blubber the seal, and Hooter the owl.', image: '🐧 🦭 🦉', likes: 128 },
+      { date: 'Nov 20, 2026', texte: 'Hooter is 3 today! 🦉🎉 He got an ice mouse.', likes: 41 },
+      { date: 'Oct 5, 2026', texte: "People who put their pet's name in their password… 🙄 Me? Never. Well… almost never. 🤭", likes: 23 },
+      { date: 'Jul 14, 2026', texte: 'Blubber turns 11 🦭🎂 (he prefers fish to cake)', likes: 57 },
+      { date: 'Feb 2, 2026', texte: "Pro tip: never any capital letters in my passwords, too tiring. And I write it all together, no spaces. 💅", likes: 19 },
+      { date: 'Dec 3, 2025', texte: 'Happy birthday to my Waddle! 🎂 6 years old today, already… He grows up so fast 🥹', image: '🐧🎂', likes: 230 },
+      { date: 'Jun 1, 2025', texte: "Ice cubes for breakfast, ice cubes for lunch, ice cubes for dinner. A champion's diet. 🧊", likes: 12 },
+    ],
+  }),
+  reponses: ['000caaf6b7c12a596256614cc3b81ebba2191a198e59dde82610bb6f6c4accae'],
+  placeholder: 'The safe password…',
   indices: [
-    'Compare: what increases the time the most? Adding a type of character… or adding characters? You\'ll need well over 12 characters!',
-    'A sentence of 4 or 5 unrelated words, separated by spaces, quickly becomes uncrackable, even all in lowercase. But the Ker rejects passwords that are too repetitive (“aaaa”).',
+    "One post says how the password is made (10 characters, letters and numbers, lowercase and all together). A comment tells you what she built it on. Who's her favourite?",
+    'Her favourite is Waddle (6 letters). You need 4 more digits: his year of birth. He turned 6 on December 3, 2025…',
   ],
-  lecon: `<p>The number of combinations of a password = <b>(number of possible characters)<sup>length</sup></b>. At 10 trillion tries per second:</p>
+  lecon: `<p>The password was <b>waddle2019</b> 🐧: her favourite's name, plus his year of birth (6 in 2025 → born in 2019). Exactly 10 characters, lowercase and all together, just like she bragged!</p>
+<p>The elves' brute force would have taken more than <b>100,000 years</b>. You took a few minutes, because the Ker chose a <b>guessable</b> password and left the clues herself. Real hackers do exactly the same: they dig through social media, then try names, pets, dates and the most common passwords (<code>123456</code>, <code>qwerty</code>…).</p>
+<p><b>Length</b> matters much more than complicated symbols, but only if the password is <b>unpredictable</b>. A <b>passphrase</b> of several randomly chosen words (“sock-volcano-penguin-trumpet”) is both very strong and easy to remember.</p>
+<h4>🌍 In real life: the 4 good habits</h4>
 <ul>
-<li>8 lowercase letters: 26<sup>8</sup> ≈ 200 billion → cracked in <b>2 hundredths of a second</b>;</li>
-<li>8 characters of any kind: 95<sup>8</sup> ≈ 6.6 million billion → about <b>11 minutes</b>;</li>
-<li>20 lowercase letters: 26<sup>20</sup> → about <b>63 million years</b>!</li>
-</ul>
-<p>To last a million years, you need about <b>19 lowercase letters</b>… or <b>14 characters</b> of any kind. Each extra character multiplies the time, whereas a new type of character only increases it a little.</p>
-<p><b>Length</b> matters much more than complicated symbols. A <b>passphrase</b> made of several random words (“sock-volcano-penguin-trumpet”) is both very strong and easy to remember.</p>
-<p>⚠️ Our calculation is simplified: hackers don't try combinations in just any order. They first test the most common passwords (<code>123456</code>, <code>password</code>…), dictionary words, and passwords that have already leaked on the Internet.</p>
-<h4>🌍 In real life: 4 good habits</h4>
-<ul>
-<li>A <b>different password for every site</b> (otherwise a single leak opens everything).</li>
-<li>A <b>password manager</b> to remember them for you.</li>
-<li><b>Two-factor authentication</b>: a code sent to your phone on top of your password.</li>
-<li>Never give your password away, not even to a “friend” or a so-called “tech support”.</li>
+<li>Nothing personal in a password: no names, no pets, no birthdays.</li>
+<li>A <b>different password for every site</b>, and a <b>password manager</b> to remember them for you.</li>
+<li><b>Two-factor authentication</b>: a code sent to your phone on top of the password.</li>
+<li>Think about what you post publicly: hackers are interested in your dog's birthday too.</li>
 </ul>`,
   fragment: [14, '01000011'],
 },
@@ -1050,55 +1092,58 @@ for i from 0 to 4:
   emoji: '🕯️',
   concept: 'Hash functions',
   givrin: {
-    ricane: "I've slipped fake orders in among the real ones. Your silly seal won't notice a thing.",
+    ricane: "I changed ONE word in ONE letter. Just one! Good luck finding which, with your little elf eyes.",
     piques: [
-      "Wrong! Tom will get a steak. Not even cooked.",
-      "Wrong. Did you count with your mittens on?",
-      "Wrong again! I'm starting to think you wrote my fake orders yourself.",
+      "Wrong! That child will get a present they don't want. Thanks for your help.",
+      "Wrong. My machine never lies. You, on the other hand…",
+      "Wrong again! I'm starting to think YOU wrote my fake letters.",
     ],
-    fuite: "Unmasked by a mere number?! I'm puffing… I'm running out of puff…",
+    fuite: "Caught out by a fingerprint?! A simple string of numbers and letters?! I'm puffing… I'm panting…",
   },
-  chrono: 1200,
-  histoire: `<p>In Santa's Office, every order is protected by a <b>magic seal</b>: a number calculated from the text. It used to be a simple sum of the letters… until the day the Ker found out how to fool that seal. So Santa came up with a smarter recipe.</p>`,
-  cours: `<p>How can you be sure a message hasn't been changed on the way? You can add a <b>fingerprint</b> to it: a small number calculated from the text, a bit like a real fingerprint.</p>
-<p>The recipient does the same calculation on the text they received. If they get the same fingerprint, the text is intact. If not, someone has changed it!</p>
-<p>For the calculation, you'll need each letter's <b>position</b> in the alphabet (A is the 1st letter, B the 2nd…) and the <b>remainder of a division</b>: what's left when you've taken a number away as many times as you can. For example, the remainder of 130 divided by 50: 130 − 50 − 50 = <b>30</b> (you can't take 50 away any more).</p>
-<p>A trap: two words with exactly the same letters in a different order (<b>anagrams</b>, like LISTEN and SILENT) give the same total if you just add up the letters. To tell them apart, you can multiply each letter by its <b>position</b> in the word: in LISTEN, the L is 1st (× 1); in SILENT, it's 3rd (× 3).</p>`,
-  enigme: `<div class="note">
-<p>🕯️ <b>The new seal recipe</b></p>
-<ol>
-<li>Replace each letter with its position in the alphabet: A = 1, B = 2, … Z = 26.</li>
-<li>Multiply each of these numbers by the <b>position</b> of the letter in the word: the 1st letter × 1, the 2nd × 2, the 3rd × 3…</li>
-<li>Add everything up, then keep only the <b>remainder of the division by 100</b> (take away 100 as many times as possible).</li>
-</ol>
-<p>Example: <code>SANTA</code> → 19 × 1 + 1 × 2 + 14 × 3 + 20 × 4 + 1 × 5 = 19 + 2 + 42 + 80 + 5 = 148 → 148 − 100 = <b>48</b>.</p>
-</div>
-<p>Tom's original order had <b>seal 49</b>. The Ker intercepted it and sent several fake versions, one of which looks terribly like the real one. <b>Which gift did Tom really order?</b></p>
-<div class="etiquettes"><span>ROBOT</span><span>STEAK</span><span>TRAIN</span><span>SKATE</span><span>PUPPY</span><span>SLED</span></div>`,
-  reponses: ['86782888cd3cf1005b00935870fbbefc91d257d282794f2d3c590c916d416c38', '3a9c74f483b2438be4fff532928cc1a3903ee6d309f3d0bd301b77b0aee5137b'],
-  placeholder: 'The real gift…',
-  indices: [
-    'Work out the seal of each gift, like in the SANTA example. Don\'t forget to multiply each letter by its position!',
-    'Reminder: A = 1, B = 2, D = 4, E = 5, I = 9, K = 11, L = 12, N = 14, O = 15, P = 16, R = 18, S = 19, T = 20, U = 21, Y = 25. SKATE and STEAK have the same letters… but not in the same places.',
-  ],
-  lecon: `<p>The real gift was the <b>SKATE</b> ⛸️: 19 × 1 + 11 × 2 + 1 × 3 + 20 × 4 + 5 × 5 = 19 + 22 + 3 + 80 + 25 = 149 → <b>49</b> ✅. The Ker's STEAK gives 33.</p>
-<p>With the old recipe (a simple sum), SKATE and STEAK had the same total (56): the Ker could have swapped the skate for a steak without anyone noticing! By taking the <b>position</b> of the letters into account, you spot the swapped letters.</p>
-<p>This seal is a <b>hash function</b>: it turns any text into a <b>fingerprint</b> of fixed size. But ours is still weak: <code>BOAT</code> and <code>FROG</code> both have seal 15! Two different texts with the same fingerprint is called a <b>collision</b>.</p>
-<p>Real hash functions, like <b>SHA-256</b>, produce a 256-bit fingerprint and are designed so that:</p>
+  histoire: `<p>In Santa's Study, every child's letter is recorded in a <b>register</b>, as a <b>fingerprint</b>: a code calculated by a machine from the text of the letter.</p>
+<p>Last night, the Ker sneaked into the study and changed <b>a single word</b> in <b>a single letter</b>, so that a child gets the wrong present. With the naked eye, it's impossible to tell which one…</p>`,
+  cours: `<p>A <b>hash function</b> is a machine that turns any text into a <b>fingerprint</b>: a string of numbers and letters, always the same length. It has three superpowers:</p>
 <ul>
-<li>the smallest change to the text <b>completely</b> changes the fingerprint;</li>
-<li>it's impossible to get the text back from the fingerprint;</li>
-<li>nobody can find two texts with the same fingerprint.</li>
+<li>the <b>same text</b> always gives <b>the same fingerprint</b>;</li>
+<li>the <b>tiniest change</b> (a letter, a comma, a capital) gives a <b>completely different</b> fingerprint;</li>
+<li>you can't go backwards: the fingerprint doesn't let you find the text. To know which text gave a fingerprint, you have to <b>try</b> texts until you land on it.</li>
 </ul>
-<p>🤫 <b>This calendar's secret</b>: the answers are never sent to your browser. They stay on the North Pole server… and even there, they aren't written in plain text: the server only keeps their <b>SHA-256 fingerprints</b>. When you suggest an answer, it calculates its fingerprint and compares. Even someone who stole the server couldn't read the answers!</p>
+<p>Example with <b>SHA-256</b>, the most widely used in the world: “Christmas” gives <code>a09948e8f6…</code>, and “christmas” gives <code>e718b2dd3e…</code>. Only one letter changed, and yet the two fingerprints have nothing in common!</p>
+<p>It's perfect for checking that a text hasn't been changed: you compare its fingerprint with the one you noted down.</p>`,
+  enigme: `<p>1. Find the <b>letter the Ker changed</b>: put the letters through the machine and compare with the register.</p>
+<p>2. Find the present the child <b>really</b> asked for: it's in the workshop catalogue. You can edit the text in the machine and try as many times as you like.</p>
+<p><b>Which present did the child really ask for?</b></p>`,
+  widget: W.empreintes((() => {
+    const originales = [
+      ['Tom', 'Dear Santa, I have been very good this year. I would like a robot. Thank you! Tom'],
+      ['Lea', 'Dear Santa, I tidied my room every single day. I would like a scooter. Thank you! Lea'],
+      ['Isla', 'Dear Santa, I would like ice skates to glide with my friends. Thank you! Isla'],
+      ['Harry', 'Dear Santa, I would like a jigsaw puzzle with a thousand pieces. Thank you very much! Harry'],
+      ['Zoe', 'Dear Santa, I would like a ukulele to play songs. Thank you! Zoe'],
+      ['Max', 'Dear Santa, I would like an electric train, with tracks. Thank you! Max'],
+    ];
+    return {
+      // The Ker replaced “a scooter” with “a yo-yo” in Lea's letter
+      lettres: originales.map(([enfant, texte]) => ({ enfant, texte: enfant === 'Lea' ? texte.replace('a scooter', 'a yo-yo') : texte })),
+      registre: originales.map(([enfant, texte]) => ({ enfant, empreinte: empreinteCourte(texte) })).sort((a, b) => a.enfant.localeCompare(b.enfant)),
+      catalogue: ['a robot', 'a sledge', 'a yo-yo', 'ice skates', 'a jigsaw puzzle', 'a spinning top', 'a scooter', 'a ukulele', 'roller skates', 'an electric train'],
+    };
+  })()),
+  reponses: ['faf6b9057ea6e0df52a24338fd4475d74b662f798186dc56397e84a9609af573', '13ba14451e9ae03ba25251c022d1126ded6d0b28223be7b441afb728a3f797b9'],
+  placeholder: 'The real present…',
+  indices: [
+    'Click “Put through the machine” under each letter: the changed letter is the only one whose fingerprint matches no row in the register.',
+    "It's Lea's letter. In the machine, replace “a yo-yo” with each present from the catalogue, one at a time, without touching the rest, until the fingerprint matches Lea's.",
+  ],
+  lecon: `<p>It was <b>Lea</b>'s letter: the Ker had replaced “a scooter” with “a yo-yo”. With “a <b>scooter</b>” 🛴, the fingerprint lands exactly on the one in the register ✅.</p>
+<p>You used a real <b>hash function</b>: <b>SHA-256</b>. Its fingerprints are 256 bits long (64 characters; the register only showed the first 10). For Lea's letter, you had to <b>try</b> the presents one by one: you can't “reverse” a fingerprint, only test texts. With 10 presents, that's quick. With a well-chosen real password, it would take billions of years.</p>
+<p>🤫 <b>This calendar's secret</b>: the answers are never sent to your browser, and the North Pole server doesn't even keep them in plain text: only their <b>SHA-256 fingerprints</b>. When you suggest an answer, it calculates its fingerprint and compares. Even someone who stole the server couldn't read the answers!</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>Serious websites never store your password: only its fingerprint (with a “salt” added for extra security).</li>
+<li>Serious websites never store your password: only its fingerprint (with some added “salt” for extra security).</li>
 <li>When you download software, you can compare its fingerprint with the one on the official website to check a hacker hasn't tampered with it.</li>
-<li>Cryptocurrencies like Bitcoin use SHA-256 all the time.</li>
-</ul>
-<h4>🧪 Try it yourself</h4>`,
-  apresReussite: W.terrainHachage(),
+<li><b>Git</b>, the tool programmers use to keep the history of their code, names every version (every <i>commit</i>) with… a fingerprint of its contents!</li>
+</ul>`,
   fragment: [5, '01000101'],
 },
 
@@ -1117,7 +1162,6 @@ for i from 0 to 4:
     ],
     fuite: "You spotted my traps?! Nobody takes the bait any more… I'm packing up my fishing rod.",
   },
-  chrono: 1200,
   histoire: `<p>In the Elves' Lounge, 5 messages have just arrived on the mail computer. But the lounge's <b>Ker</b> has sent <b>fake messages</b> to steal passwords! And it's crafty: its fakes aren't all urgent or full of mistakes… Santa's only real website is <code>santa-claus.xmas</code>.</p>`,
   cours: `<p><b>Phishing</b> is a fake message pretending to come from someone you trust (your bank, a game, your school…) to make you click a link and steal your password or credit card.</p>
 <p>The best way to unmask it: <b>read the link's address</b>. A web address breaks down like this:</p>
@@ -1126,11 +1170,11 @@ for i from 0 to 4:
 <p>Careful, it is read <b>starting from the end</b>: in <code>www.weather-example.com</code>, the real website is <code>weather-example.com</code>. What comes in front, separated by dots, are “sub-parts” chosen by the owner: <code>snow.weather-example.com</code> also belongs to weather-example.com. But <code>weather-example.com.hacker.com</code> belongs to… <code>hacker.com</code>!</p>`,
   enigme: `<p>Examine each message like a detective, <b>especially the link's address</b>. Only one is genuine: which one? Don't trust the tone, the politeness or the urgency.</p>`,
   widget: W.phishing([
-    { de: 'Santa Claus &lt;<code>security@santa-cIaus.xmas</code>&gt;', objet: '⚠️ URGENT!!! Your account will be deleted in 1 hour', corps: 'Click the link below immediately and enter your password to stop your account being deleted.', lien: 'https://santa-cIaus.xmas/login' },
-    { de: 'Elf Services &lt;<code>info@santa-claus.xmas.account-check.com</code>&gt;', objet: 'Confirm your login details to receive your Christmas bonus', corps: 'To receive your bonus of 500 candy canes, simply confirm your username and password on our secure page.', lien: 'https://santa-claus.xmas.account-check.com/bonus' },
-    { de: 'North Pole Security &lt;<code>security@santa-claus.xmas</code>&gt;', objet: '🔔 New sign-in to your account… from a glacier', corps: 'Someone signed in to your account last night, from an unknown device. If it was you, ignore this message. If not, go and check the list of your devices in your usual account area. We will never ask for your password in a message.', lien: 'https://account.santa-claus.xmas/my-devices' },
-    { de: 'Santa Claus &lt;<code>workshop@santa-claus-xmas.com</code>&gt;', objet: 'Workshop schedule for the week', corps: 'Hello everyone! This week\'s schedule is available: log in to see it. Thanks for your great work. 🎅', lien: 'https://santa-claus-xmas.com/workshop/schedule' },
-    { de: 'Official Santa &lt;<code>official.santa@free-mail.net</code>&gt;', objet: 'CONGRATULATIONS!!! You\'ve won an electric sleigh 🎁', corps: 'You are our 1,000,000th visitor! To receive your gift, just pay the delivery fee (£2) with your credit card.', lien: 'http://santa-gifts.com/win' },
+    { de: 'Santa Claus &lt;<code>security@santa-cIaus.xmas</code>&gt;', objet: '⚠️ URGENT!!! Your account will be deleted in 1 hour', corps: 'Click the link below immediately and enter your password to stop your account being deleted.', lien: 'https://santa-cIaus.xmas/login', suspects: ['santa-cIaus'], explication: 'Look closely: <code>santa-cIaus</code> is written with a <b>capital i</b> instead of a <b>lowercase L</b>! It\'s a fake website with an almost identical name. And the urgency (“in 1 hour”) is there to stop you from thinking.' },
+    { de: 'Elf Services &lt;<code>info@santa-claus.xmas.account-check.com</code>&gt;', objet: 'Confirm your login details to receive your Christmas bonus', corps: 'To receive your bonus of 500 candy canes, simply confirm your username and password on our secure page.', lien: 'https://santa-claus.xmas.account-check.com/bonus', suspects: ['account-check','com'], explication: 'A web address\'s real owner is the <b>end of the name</b>, just before the first “/”: here it\'s <code>account-check.com</code>! The beginning, <code>santa-claus.xmas</code>, is just a disguise.' },
+    { de: 'North Pole Security &lt;<code>security@santa-claus.xmas</code>&gt;', objet: '🔔 New sign-in to your account… from a glacier', corps: 'Someone signed in to your account last night, from an unknown device. If it was you, ignore this message. If not, go and check the list of your devices in your usual account area. We will never ask for your password in a message.', lien: 'https://account.santa-claus.xmas/my-devices', explication: 'Its link leads to <code>account.santa-claus.xmas</code>, which does end with <code>.santa-claus.xmas</code> (“account” is just a sub-part of the real website). And it doesn\'t ask for your password.' },
+    { de: 'Santa Claus &lt;<code>workshop@santa-claus-xmas.com</code>&gt;', objet: 'Workshop schedule for the week', corps: 'Hello everyone! This week\'s schedule is available: log in to see it. Thanks for your great work. 🎅', lien: 'https://santa-claus-xmas.com/workshop/schedule', suspects: ['santa-claus-xmas','com'], explication: 'A calm, polite message… but look at the address: <code>santa-claus-xmas.com</code>, with a <b>hyphen</b> instead of the dot! It\'s a completely different website imitating the real one. A fake message isn\'t necessarily urgent, or full of mistakes.' },
+    { de: 'Official Santa &lt;<code>official.santa@free-mail.net</code>&gt;', objet: 'CONGRATULATIONS!!! You\'ve won an electric sleigh 🎁', corps: 'You are our 1,000,000th visitor! To receive your gift, just pay the delivery fee (£2) with your credit card.', lien: 'http://santa-gifts.com/win', suspects: ['santa-gifts','com'], explication: 'Too good to be true! The sender uses a free email service, the link leads to <code>santa-gifts.com</code> (not the real website), without the “s” of https… and you\'re asked for your credit card.' },
   ]),
   indices: [
     'For each link, isolate the website name (up to the first “/”), then read it starting from the end. The real website must end exactly with santa-claus.xmas, with a dot just before it (or nothing at all).',
@@ -1172,7 +1216,6 @@ for i from 0 to 4:
     ],
     fuite: "cd /exit… rm ker… Nooo, not the rm command!",
   },
-  chrono: 1200,
   histoire: `<p>In the Hacker Elf's Den, under the chalet's roof, there's no mouse, no windows, no icons: just a black screen and green text. It's a <b>terminal</b>! You give the computer orders by typing <b>commands</b>. The <b>Ker</b> lurking under the roof stole today's password, <b>cut it in two</b>… and hid each half in a different corner of the disk.</p>`,
   cours: `<p>In a computer, files (texts, photos…) are stored in <b>folders</b>, which are themselves stored in other folders, like boxes inside boxes.</p>
 <p>Usually, you open these folders with the mouse, by double-clicking. In a <b>terminal</b>, there's no mouse: you type <b>commands</b> on the keyboard, then press <b>Enter</b> to run them. The computer answers in writing, just below.</p>
@@ -1250,67 +1293,71 @@ for i from 0 to 4:
   emoji: '🤖',
   concept: 'Artificial intelligence (learning from examples)',
   givrin: {
-    ricane: "Your robot has no rules. It'll never guess anything… just like you. You'll get on famously.",
+    ricane: "I reset the robot elf's brain. It knows nothing now, it thinks the reindeer like everything… or nothing. Just like you, really.",
     piques: [
       "Wrong! The reindeer are sulking. Sulking very hard. They bite, too.",
-      "Wrong. Even a toaster would learn faster than you.",
-      "No! Your rule works for half the examples. I'm nice half the time too. Meaning never.",
+      "Wrong. Even a toaster would learn faster than your robot.",
+      "Your robot learned by heart, like a parrot. Faced with a new toy, it's lost!",
     ],
     fuite: "It's learning… it's learning all by itself! It even figured me out! I'm off!",
   },
-  chrono: 1200,
-  histoire: `<p>In the Lab, a <b>smart robot</b> has to guess which toys the reindeer like. Nobody gave it a rule: it was only shown <b>examples</b>. The Ker is sniggering: this time, the rule isn't so simple… Do what the robot does: find the hidden rule!</p>`,
-  cours: `<p>Usually, to make a computer do something, a human writes precise <b>rules</b> for it. But some rules are almost impossible to write: how do you explain to a machine what makes a photo show a cat?</p>
-<p>With <b>machine learning</b>, we do it differently: we show the machine lots of <b>examples with the right answer</b> (“this is a cat”, “this is not a cat”), and it looks for a rule that works for all those examples by itself. Just like a toddler who learns to recognize dogs after seeing lots of them.</p>
-<p>To find a hidden rule, compare the examples: what do the ones with the same answer have in common? And what makes them different from the others?</p>
-<p>Sometimes one question isn't enough, and the rule looks like a little chain of questions: “Is it raining? If yes, do I have an umbrella? If no, is it cold?” The second question <b>depends</b> on the answer to the first. A tip: split the examples into two groups according to one feature, then look for a rule <b>in each group</b>.</p>`,
-  enigme: `<p><b>The examples shown to the robot:</b></p>
-<div class="defilement"><table class="tableau table-ia">
-<tr><th>Toy</th><th>Color</th><th>Makes noise?</th><th>Size</th><th>The reindeer…</th></tr>
-<tr><td>🔔 Little bell</td><td>red</td><td>yes</td><td>small</td><td>❤️ love it</td></tr>
-<tr><td>🥁 Drum</td><td>blue</td><td>yes</td><td>big</td><td>😐 meh</td></tr>
-<tr><td>🧸 Teddy bear</td><td>red</td><td>no</td><td>big</td><td>❤️ love it</td></tr>
-<tr><td>🛎️ Jingle bell</td><td>green</td><td>yes</td><td>small</td><td>❤️ love it</td></tr>
-<tr><td>⚽ Ball</td><td>green</td><td>no</td><td>small</td><td>😐 meh</td></tr>
-<tr><td>🎺 Trumpet</td><td>red</td><td>yes</td><td>big</td><td>😐 meh</td></tr>
-<tr><td>🎹 Little piano</td><td>blue</td><td>yes</td><td>small</td><td>❤️ love it</td></tr>
-<tr><td>🧊 Cube</td><td>blue</td><td>no</td><td>small</td><td>😐 meh</td></tr>
-<tr><td>🍎 Wooden apple</td><td>red</td><td>no</td><td>small</td><td>❤️ love it</td></tr>
-<tr><td>📯 Big horn</td><td>green</td><td>yes</td><td>big</td><td>😐 meh</td></tr>
-</table></div>
-<p><b>The new toys</b> (each one has a letter):</p>
-<div class="defilement"><table class="tableau table-ia">
-<tr><th>Letter</th><th>Toy</th><th>Color</th><th>Makes noise?</th><th>Size</th></tr>
-<tr><td><b>S</b></td><td>🎷 Saxophone</td><td>blue</td><td>yes</td><td>small</td></tr>
-<tr><td><b>K</b></td><td>🔔 Big bell</td><td>green</td><td>yes</td><td>big</td></tr>
-<tr><td><b>L</b></td><td>🪀 Yoyo</td><td>red</td><td>no</td><td>small</td></tr>
-<tr><td><b>O</b></td><td>📕 Book</td><td>blue</td><td>no</td><td>big</td></tr>
-<tr><td><b>E</b></td><td>🎻 Violin</td><td>red</td><td>yes</td><td>small</td></tr>
-<tr><td><b>T</b></td><td>🎸 Guitar</td><td>red</td><td>yes</td><td>big</td></tr>
-<tr><td><b>D</b></td><td>🧣 Scarf</td><td>red</td><td>no</td><td>big</td></tr>
-</table></div>
-<p>Which new toys will the reindeer love? <b>Their letters, in order, spell the password.</b></p>`,
-  reponses: ['04c1e076788df781810dc8ce83e92ff675fe47e95c691b2537323addac0a5af2'],
-  placeholder: 'The word…',
-  indices: [
-    'Split the examples into two groups: the ones that make noise and the ones that don\'t. In each of the two groups, look for what separates the ❤️ from the 😐 (it\'s not the same thing in both groups!).',
-    'Among the noisy toys, only the small ones are loved. Among the quiet ones, only the red ones are loved. Apply this double rule to the new toys.',
-  ],
-  lecon: `<p>The hidden rule was a little <b>decision tree</b>:</p>
-<pre class="code">Does it make noise?
-├── yes → loved if it's SMALL
-└── no  → loved if it's RED</pre>
-<p>So the loved toys are S (saxophone, noisy and small), L (yoyo, quiet and red), E (violin, noisy and small) and D (scarf, quiet and red) → <b>SLED</b> 🛷. The traps: the guitar is red… but noisy and big; the saxophone is blue… but that doesn't matter for a noisy toy!</p>
-<p>You've just done what an <b>artificial intelligence</b> does: <b>machine learning</b>. Instead of writing the rule by hand, you show the machine <b>labelled examples</b> (“love it” / “meh”), and it finds a rule that explains them by itself. Then it applies it to cases it has never seen.</p>
+  histoire: `<p>In the Lab, the robot elf has to choose which toys to give the reindeer. Nobody gave it a rule: it has to <b>learn from examples</b>. But the Ker reset its brain…</p>
+<p>Luckily, its brain is very simple: a few knobs to adjust. Time for you to play artificial intelligence engineer!</p>`,
+  cours: `<p>An <b>artificial intelligence</b> doesn't learn the way you learn a lesson: you show it <b>examples</b> (here, toys and what the reindeer thought of them), and it adjusts itself until it stops making mistakes.</p>
+<p>The robot elf's brain is an <b>artificial neuron</b>, the basic building block of AIs:</p>
 <ul>
-<li>The pieces of information about each toy (color, noise, size) are called <b>features</b>.</li>
-<li><b>Decision trees</b> like this one are among the most widely used learning methods: you can read them and understand why the machine decided what it did.</li>
+<li>each <b>criterion</b> (the toy makes noise, it sparkles…) gives <b>points</b> when it's true. Those points can be <b>negative</b> if the criterion tends to put the reindeer off;</li>
+<li>the robot adds up the points; if the total reaches the <b>threshold</b>, it says “loved”, otherwise “meh”.</li>
 </ul>
-<h4>⚠️ The danger of bias</h4>
-<p>If the robot had only been shown blue, silent toys, it could never have known whether the reindeer dislike blue or silence. An AI is never better than its examples: if they are incomplete or unfair, it will learn a wrong or unfair rule. That's called <b>bias</b>.</p>
+<p>Example: noise = +2, threshold = 2. A trumpet (noise) gets 2 points: loved. A ball (no noise) gets 0 points: meh.</p>
+<p>The real test of an AI is when it meets cases <b>it has never seen</b>. A robot that only “learned its examples by heart” will get a new toy wrong.</p>`,
+  enigme: `<p>Set the points for each criterion and the threshold so the robot guesses right on <b>every example</b>. The table updates with every adjustment.</p>
+<p>Then test it on <b>the new toys</b>, which it has never seen: if it has understood what the reindeer really like (and not just learned by heart), it won't make a mistake.</p>`,
+  widget: W.neurone({
+    criteres: [
+      { k: 'bruit', emoji: '🔔', nom: 'makes noise' },
+      { k: 'brille', emoji: '✨', nom: 'sparkles' },
+      { k: 'grand', emoji: '📏', nom: 'is big' },
+      { k: 'rouge', emoji: '🔴', nom: 'is red' },
+    ],
+    exemples: [
+      { emoji: '🔔', nom: 'Little bell', v: { bruit: 1, brille: 0, grand: 0, rouge: 1 }, aime: true },
+      { emoji: '🛎️', nom: 'Golden sleigh bell', v: { bruit: 1, brille: 1, grand: 0, rouge: 0 }, aime: true },
+      { emoji: '🪩', nom: 'Disco ball', v: { bruit: 0, brille: 1, grand: 0, rouge: 0 }, aime: true },
+      { emoji: '🍭', nom: 'Glitter lollipop', v: { bruit: 0, brille: 1, grand: 0, rouge: 1 }, aime: true },
+      { emoji: '📯', nom: 'Whistle', v: { bruit: 1, brille: 0, grand: 0, rouge: 0 }, aime: true },
+      { emoji: '🎺', nom: 'Golden trumpet', v: { bruit: 1, brille: 1, grand: 0, rouge: 0 }, aime: true },
+      { emoji: '🥁', nom: 'Giant drum', v: { bruit: 1, brille: 0, grand: 1, rouge: 1 }, aime: false },
+      { emoji: '🎄', nom: 'Long fairy lights', v: { bruit: 0, brille: 1, grand: 1, rouge: 0 }, aime: false },
+      { emoji: '🎹', nom: 'Giant glossy piano', v: { bruit: 1, brille: 1, grand: 1, rouge: 0 }, aime: false },
+      { emoji: '🧱', nom: 'Wooden block', v: { bruit: 0, brille: 0, grand: 0, rouge: 1 }, aime: false },
+      { emoji: '🧸', nom: 'Big teddy bear', v: { bruit: 0, brille: 0, grand: 1, rouge: 0 }, aime: false },
+      { emoji: '⚽', nom: 'Ball', v: { bruit: 0, brille: 0, grand: 0, rouge: 0 }, aime: false },
+    ],
+    nouveaux: [
+      { emoji: '🎻', nom: 'Little violin', v: { bruit: 1, brille: 0, grand: 0, rouge: 1 } },
+      { emoji: '🛋️', nom: 'Big red armchair', v: { bruit: 0, brille: 0, grand: 1, rouge: 1 } },
+      { emoji: '🔮', nom: 'Crystal ball', v: { bruit: 0, brille: 1, grand: 0, rouge: 0 } },
+      { emoji: '🎠', nom: 'Big red musical, sparkly carousel', v: { bruit: 1, brille: 1, grand: 1, rouge: 1 } },
+      { emoji: '🪇', nom: 'Maracas', v: { bruit: 1, brille: 0, grand: 0, rouge: 0 } },
+      { emoji: '🧦', nom: 'Red stocking', v: { bruit: 0, brille: 0, grand: 0, rouge: 1 } },
+      { emoji: '🌟', nom: 'Little twinkling star', v: { bruit: 0, brille: 1, grand: 0, rouge: 1 } },
+    ],
+  }),
+  // What the reindeer really thought of the new toys (never leaves the server)
+  verite: [true, false, true, false, true, false, true],
+  indices: [
+    'Start by giving points to noise and to sparkle, then set the threshold so silent, dull toys stay “meh”. Next, look at what makes the BIG toys go wrong: that criterion has to lose points.',
+    'One setting that works: noise +2, sparkles +2, big −3, red 0, threshold 2. Colour doesn\'t matter at all to the reindeer!',
+  ],
+  lecon: `<p>The reindeer love toys <b>that make noise or sparkle</b>… <b>unless they're big</b> (they don't fit in the stable!). And colour doesn't matter at all. One setting that worked: noise +2, sparkles +2, big −3, red 0, threshold 2.</p>
+<p>Among the new toys, the robot picked the little violin 🎻, the crystal ball 🔮, the maracas 🪇 and the little star 🌟. It left out the armchair, the stocking… and the big carousel, despite its music and sparkles: too big! The reindeer are delighted 🦌</p>
+<p>You've just done what <b>artificial intelligence</b> engineers do: adjust the “weights” of an <b>artificial neuron</b> from <b>labelled examples</b>, then check that it <b>generalises</b> to cases it has never seen. A real AI does the same thing… with billions of neurons, adjusted automatically by the computer.</p>
+<h4>⚠️ The danger of learning by heart</h4>
+<p>If the robot had given points for red, it could have got every example right… and got the big red carousel wrong. An AI is never better than its examples: if they're incomplete or unfair, it learns a wrong or unfair rule. That's called a <b>bias</b>.</p>
 <h4>🌍 In real life</h4>
 <ul>
-<li>Your mailbox's spam filter learned from millions of emails marked “spam” or “not spam”.</li>
+<li>Your email's spam filter learned from millions of emails marked “spam” or “not spam”.</li>
 <li>Video and music recommendations learn from what you liked.</li>
 <li>Chat assistants learned from huge amounts of text, thanks to “neural networks” with billions of parameters.</li>
 </ul>`,
@@ -1331,23 +1378,78 @@ for i from 0 to 4:
       "Trembling? That's normal: it's −80 °C in my heart. Back when I had one.",
       "A thousand years in a glacier only to end up facing you… I'd cry with laughter, if my tears didn't freeze.",
     ],
-    fuite: "Nooo! That light… I'll be back… in a thousand years… with a warmer coat!",
+    fuite: "‘Eternal light’… Nothing is eternal, mortal. Not your light, not your victory. The day it flickers, the frost will return. And so will I.",
   },
-  histoire: `<p>It's the big night! Here you are in the Great Hall, in front of the tree. <b>Kryos</b> is standing there, wrapped in a cloak of ice, one hand resting on <b>the dark star</b>. A thousand years ago, a <b>secret spell</b> locked him inside his glacier, the only one that can light the star again. So he cut it into <b>23 fragments</b> and entrusted them to his Keres… without realizing that every Ker, as it fled, left one behind for you!</p>`,
-  cours: `<p>Final stretch! Each fragment you won contains a letter and its <b>position</b> in the secret spell, written in <b>binary</b> with 5 places. Just like on day 1, add up the places that have a 1:</p>
-<div class="defilement"><table class="tableau compact">
-<tr><th>16</th><th>8</th><th>4</th><th>2</th><th>1</th><th>Position</th></tr>
-<tr><td>0</td><td class="allume">1</td><td>0</td><td>0</td><td class="allume">1</td><td>8 + 1 = <b>9</b></td></tr>
-<tr><td class="allume">1</td><td>0</td><td class="allume">1</td><td>0</td><td>0</td><td>16 + 4 = <b>20</b></td></tr>
-</table></div>
-<p>Then put each letter in the box with that number. The boxes only hold letters, with no spaces: once everything is in place, it's up to you to spot the words!</p>`,
-  enigme: `<p>Each fragment is a letter with its <b>position</b> in the secret spell… written in <b>binary</b> (thanks, day 1!). Put the letters back in order to rebuild the spell, then light up the star.</p>`,
-  widget: W.finale(23),
+  histoire: `<p>It's the big night! Here you are in the Great Hall, in front of the tree. But when you switch on the NOËL-OS screen to light the star, an icy laugh comes out of the speakers: <b>Kryos</b> has taken control of the North Pole's computer.</p>
+<p>A thousand years ago, a <b>secret spell</b> locked him inside his glacier. He cut it into <b>23 fragments</b>… which his Keres left behind for you as they fled. Kryos put them away in a folder, and sealed it. This is the final duel: <b>you against him, in the terminal</b>.</p>`,
+  cours: `<p>Remember the Hacker Elf's terminal (day 22)? <code>ls</code>, <code>ls -a</code> for hidden items, <code>cd</code> to go into a folder, <code>cat</code> to read a file. Tonight, you'll need three more weapons:</p>
+<ul>
+<li><code>rev</code> writes text <b>backwards</b>: <code>echo tree | rev</code> displays <code>eert</code>;</li>
+<li><code>sort</code> <b>sorts</b> lines; with <code>sort -n</code>, it sorts them as <b>numbers</b> (otherwise “10” comes before “2”, like in a dictionary);</li>
+<li>the <b>pipe</b> <code>|</code> sends the result of one command to the next, like a tube: <code>cat list.txt | sort</code> reads the list, then sorts it.</li>
+</ul>
+<p>And the wildcard <code>*</code> means “all files”: <code>cat *.txt</code> displays every file ending in <code>.txt</code>.</p>
+<p>Kryos won't give up without a fight. Keep your cool… even if he freezes your screen.</p>`,
+  enigme: `<p>Kryos has taken control of NOËL-OS. Get your fragments back, put them in order and <b>speak the spell</b> to light the star.</p>
+<p>Click in the terminal and start by reading the message the elves left you: <code>cat readme.txt</code></p>`,
+  widget: W.duelFinal({
+    utilisateurParDefaut: 'saviour', maisonJoueur: 'saviour', motDePasse: 'miehlfin',
+    cmdDeverrouiller: 'unlock', cmdEtoile: 'light-star', dossierSauvegarde: '.backup', fichierJournal: '.diary',
+    racine: {
+      home: {
+        saviour: {
+          'readme.txt': "Psst, it's us, the elves! We managed to log you into NOËL-OS… but Kryos is everywhere.\n\nYour 23 fragments are in the /glacier folder, and Kryos sealed it with HIS password.\n\nYour mission:\n  1. Find Kryos's password. He lives in /home/kryos.\n     Search EVERYTHING, even what's hidden (ls -a).\n  2. Open the glacier:           unlock <password>\n  3. Put the fragments back in order.\n  4. Speak the spell:            light-star <the spell>\n\nType help to see all the commands. We believe in you! 🧝",
+        },
+        kryos: {
+          'trophies.txt': "🏆 KRYOS'S TROPHY ROOM 🏆\n\n- Cup of the Eternal Winter ........... year 1024\n- Medal for the Longest Blizzard ...... year 1025\n- Engraved plaque: “Here Kryos was imprisoned, in the glacier of NIFLHEIM, year 1026”\n      (I kept the plaque. A souvenir.)",
+          'evil-plan.txt': "EVIL PLAN (version 47)\n\n1. Freeze Christmas ...................... ✅\n2. Capture the elves ...................... ✅\n3. Put out the star ....................... ✅\n4. Stop the Saviour of Christmas from\n   speaking the spell ..................... ⏳\n5. Eternal winter. Hot chocolate BANNED.",
+          '.diary': "KRYOS'S SECRET DIARY — DO NOT READ (yes, I'm talking to YOU)\n\nDay 1. The glacier cracked. A thousand years of boredom, finally over.\nDay 2. I froze NOËL-OS. The elves are crying. Delicious.\nDay 3. I need a password to seal /glacier.\n       I'll take the name of the glacier where those wretched elves locked me up…\n       but written BACKWARDS, all lowercase. Absolute genius.\n       (The name is engraved on one of my trophies. Nobody reads trophies.)\nDay 4. Note for later: learn to make sorbet.",
+        },
+      },
+      etc: {
+        'noel-os.conf': "# NOËL-OS configuration\nsystem         = NOËL-OS v24.12\nstatus         = FROZEN ❄️\nadministrator  = kryos (stolen!)\nbackups        = enabled (the elves really insist)",
+      },
+    },
+    sauvegarde: {
+      'readme.txt': "Well done, you found our secret backup! 😄\nKryos deleted the fragments… but we keep a copy of EVERYTHING.\n\nEach .frag file contains one line:  “position letter”.\n  - cat *.frag      shows all the fragments at once;\n  - sort            sorts lines (add -n to sort numbers);\n  - the pipe |      sends the result of one command to the next.\n\nNow put it all together! Then read the letters from top to bottom:\nthat's the spell. It's in Latin and has 4 words.",
+    },
+    fragmentGele: '(frozen fragment: day {n} is not solved)',
+    aide: "Available commands:\n  help                      show this help\n  ls   /   ls -a            list the folder (-a: including hidden items)\n  cd <folder>               go into a folder (cd .. to go back up)\n  pwd                       show the folder you're in\n  cat <file>                show a file (cat *.frag: all the .frag files)\n  echo <text>               write some text\n  rev                       write each line backwards\n  sort                      sort the lines (sort -n: as numbers)\n  grep <word>               keep the lines that contain a word\n  unlock <password>         open a sealed folder\n  light-star <spell>        speak the final spell\n  clear                     clear the screen\nThe pipe | sends the result of one command to the next. Example:  echo hello | rev\nTips: Tab completes names, ↑ and ↓ bring back previous commands.",
+    systeme: ['NOËL-OS v24.12 — “{u}” is logging in…', '⚠ ALERT: user “kryos” has taken control of the system.'],
+    kryosIntro: ['Well, well… {u}, the famous Saviour of Christmas. Welcome to MY system.', "Your precious fragments? Under lock and key, in /glacier. And you'll NEVER find the key."],
+    invitation: 'The elves left you a message. Type:  cat readme.txt',
+    verrouille: '🔒 Access denied: /glacier is sealed by kryos. Use:  unlock <password>',
+    usageDeverrouiller: 'Usage:  unlock <password>',
+    dejaOuvert: 'The glacier is already open.',
+    mauvaisMdp: '❌ Wrong password.',
+    kryosMauvaisMdp: ["Wrong! Do you really think I'd use such a silly password?", 'Hahaha! Again! Again! I love watching you fail.', "No. And you won't find it by typing at random, little elf."],
+    ouvert: '🔓 /glacier unlocked!',
+    kryosRiposte: ['WHAT?! You read my diary?! NOBODY reads my diary!', "Very well. If I can't keep the fragments… NOBODY will have them.  rm /glacier/*"],
+    suppression: 'rm: removing “{f}”',
+    kryosRire: 'No fragments, no spell, no Christmas! MWAHAHAHA!',
+    lutinsSecours: ["Psst… don't panic! We elves make BACKUPS of everything.", "It's hidden in /glacier. You know how to see hidden things… 😉"],
+    kryosFouille: 'Hey! Who said you could snoop around my place? Get out of there!',
+    kryosJournal: "MY DIARY! Close that right now! I'm freezing your screen!",
+    gel: '❄ Terminal frozen by kryos ❄',
+    kryosApresGel: "… Right. You didn't see anything. And anyway, you won't understand a thing.",
+    kryosOrdre: "No… no no no… Don't do that. Don't speak that spell!",
+    lutinsTriNombres: 'Almost! Without -n, sort puts “10” before “2”, like in a dictionary. Try sort -n.',
+    usageEtoile: 'Usage:  light-star <the spell>',
+    prononce: '✨ You speak the spell: “{f}”…',
+    kryosMauvaiseFormule: ['Hahaha! Nothing happens. Your Latin is as frozen as my heart.', 'Wrong! The star stays dark. It belongs to ME.', 'Not even a little twinkle. Pathetic.'],
+    kryosFin: ['NOOOOO! That light… it… it burns!', 'Savor your victory, mortal. Every winter, when the frost bites at your windows… remember me. I WILL RETURN.'],
+    victoire: ['☀ The spell echoes through the whole chalet.', '☀ NOËL-OS is thawing: system restored, user kryos deleted.', '⭐ The star on the tree lights up again!'],
+    kryosSudo: "sudo? Around here, the only administrator is ME.",
+    kryosRm: "rm? That's MY favourite command. Hands off.",
+    kryosKill: "Delete me? With a command? I'm immortal, little elf.",
+    kryosExit: "Leaving? But we're having so much fun together…",
+    kryosAttente: ['Well? Are you asleep? The hot chocolate is getting cold… oh no, I froze it.', "Tick-tock… Christmas is coming… and you're just standing there.", 'Want a hint? Give up. That\'s my only advice.', "I'm getting bored. A thousand years in a glacier was more exciting."],
+  }),
   reponses: ['22cbd35071bff0460b8fdd2c952cf7f9d3e2d7ca2fbc10d1dde07b318b647124'],
   sansChamp: true,
   indices: [
-    'Convert each binary position into a number: 00001 = 1, 00010 = 2, 00011 = 3, 00100 = 4… (the bulbs are worth 16, 8, 4, 2, 1).',
-    "It's a magic spell in Latin, the language of old spellbooks. Four words, and the first one means “light”.",
+    "The password is in Kryos's SECRET diary: cd /home/kryos then ls -a to see it. The glacier's name is engraved on one of his trophies; write it backwards (for example: echo niflheim | rev).",
+    "After Kryos's rm: cd /glacier then ls -a to find the elves' backup. Inside: cat *.frag | sort -n, then read the letters from top to bottom. 4 Latin words, and the first one means “light”.",
   ],
   lecon: `<p class="grand">🌟 “Lux aeterna glaciem vincit!” 🌟</p>
 <p class="centre petit">“Eternal light conquers the ice”: the Latin spell that already locked Kryos away a thousand years ago ✨</p>
@@ -1372,19 +1474,12 @@ for i from 0 to 4:
 <p class="ps">P.S. The elves voted unanimously: you are now an Honorary Grand Elf of the North Pole! 🎖️</p>
 </div></div>
 </div>
-<p>For this last puzzle, you converted binary (day 1) and put pieces back in order like TCP does (day 14). In 24 days, here is everything you discovered:</p>
+<p>For this final duel, you searched hidden files (day 22), read backwards with <code>rev</code>, recovered a <b>backup</b> (the best weapon against a hacker who deletes everything!) and sorted data with <code>sort</code>, sending it through a pipe. In 24 days, here is everything you discovered:</p>
 {{RECAP}}
 <h4>🧑‍🔬 Two pioneers to know</h4>
 <ul>
 <li><b>Ada Lovelace</b> wrote the first computer program in history in 1843… for a machine that was never built!</li>
 <li><b>Alan Turing</b> described in 1936 an imaginary machine able to compute anything that can be computed: the very idea of the computer.</li>
-</ul>
-<h4>🚀 What's next?</h4>
-<ul>
-<li><b>Scratch</b> (scratch.mit.edu) to create games by snapping blocks together;</li>
-<li><b>Code.org</b> and <b>CS Unplugged</b> (csunplugged.org) to learn computer science step by step, even without a computer;</li>
-<li>the <b>Bebras challenge</b>, a fun computational thinking contest;</li>
-<li><b>Root-Me</b> (root-me.org) for cybersecurity challenges, when you want to become a real ethical hacker 🕵️</li>
 </ul>
 <p class="grand">Merry Christmas! 🎄</p>`,
   fragment: null,
