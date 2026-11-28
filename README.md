@@ -281,7 +281,7 @@ SOLUTIONS.md            ⚠️ les réponses (gardé hors du dépôt, voir .giti
 | 9 | Le Palais des Flocons | Algorithmes et boucles (programmer un robot) |
 | 10 | La Cuisine de Mère Noël | Variables, boucles, conditions |
 | 11 | Le Goûter des Lutins | Piles et files |
-| 12 | La Cabine Radio | Le code Morse (bande de bips, tableau, manipulateur) |
+| 12 | La Cabine Radio | Le code Morse à l'oreille (message à écouter, tableau, manipulateur) |
 | 13 | Le Magasin de Jouets | Détection d'erreurs (clé de contrôle EAN-13) |
 | 14 | Le Centre de Tri du Réseau | Internet, paquets, TCP |
 | 15 | Le Bureau des Étiquettes | Expressions régulières |

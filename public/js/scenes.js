@@ -82,7 +82,8 @@
   const SC = {};
 
   /* ---- Jour 1 : la porte de l'atelier, verrouillée par une guirlande de 8 ampoules.
-     Sur la porte, la Kère a gravé le code à écrire en binaire : 25, le jour de Noël ;
+     Sur la porte, la Kère a gravé le code à écrire en binaire : « NOËL = ? » (le jour de Noël, 25,
+     que le joueur doit trouver lui-même) ;
      au mur, le calendrier de l'Avent et ses cases. ---- */
   SC[1] = {
     piece: { mur: '#6b3f1f', motif: 'bois', sol: 'parquet', elements: ['fenetre', null, null] },
@@ -105,7 +106,7 @@
       f += `<rect x="384" y="${SOL - 4}" width="132" height="4" fill="#ffd27a" opacity=".35"/>`;
       // Le code gravé dans la glace, de la griffe de la Kère : le jour de Noël, à écrire en binaire
       f += `<rect x="394" y="48" width="112" height="36" rx="5" fill="#5e3618"/><path d="M398 52 l8 5 M500 79 l-6 -4 M400 80 l9 -6 M502 51 l-7 6" stroke="#cfefff" stroke-width="1.4" opacity=".7"/>`;
-      f += texte(450, 73, '25 = ?', { taille: 17, couleur: '#8fd6ff', police: MONO, gras: true, extra: 'letter-spacing="1.2" stroke="#e6f8ff" stroke-width=".5"' });
+      f += texte(450, 73, tr('NOËL = ?'), { taille: 17, couleur: '#8fd6ff', police: MONO, gras: true, extra: 'letter-spacing="1.2" stroke="#e6f8ff" stroke-width=".5"' });
       // Le fil de la guirlande, les nombres gravés sous chaque ampoule
       f += `<path d="M386 108 Q450 116 514 108" stroke="#1d5a32" stroke-width="2.5" fill="none"/>`;
       valeurs.forEach((v, i) => { f += texte(xa(i), 142, v, { taille: 6.8, couleur: '#ffe9b0', police: MONO, gras: true }); });
@@ -257,8 +258,8 @@
     kere: { x: 286, y: 60, taille: 82, classe: 's5-kere' },
   };
 
-  /* ---- Jour 6 : le tapis roulant gelé et ses 6 paquets ; le traîneau qui attend, la jauge de
-     carburant presque vide… parce que la Kère le boit à la paille. ---- */
+  /* ---- Jour 6 : le tapis roulant gelé et ses 6 paquets ; le traîneau qui attend, la vieille balance gelée
+     qui tremble au plafond, des étiquettes grattées par terre… et la Kère qui brandit une étiquette arrachée. ---- */
   SC[6] = {
     piece: { mur: '#4a3b2f', motif: 'briques', sol: 'pierre', elements: ['etageres:🔧🪛🧰', null, null] },
     dessin() {
@@ -268,25 +269,27 @@
       for (let x = 296; x < 626; x += 22) f += `<circle cx="${x}" cy="157" r="5" fill="#59616b"/>`;
       f += `<rect x="296" y="164" width="10" height="${SOL - 164}" fill="#1b1f24"/><rect x="610" y="164" width="10" height="${SOL - 164}" fill="#1b1f24"/>`;
       f += `<path d="M300 150 Q330 144 360 150 Q420 142 470 150 Q530 144 590 150 L590 153 L300 153Z" fill="#dff1ff" opacity=".9"/>` + glacons(300, 620, 163, 12, 9);
-      // Le traîneau et la jauge de carburant
+      // Le traîneau, et la balance suspendue au plafond
       f += `<path d="M650 120 Q648 156 678 158 L800 158 Q822 156 820 130 L812 112 L700 112 Q690 92 668 98 Q652 104 650 120Z" fill="#b3202f"/><path d="M664 108 Q676 100 690 106" stroke="#f5c542" stroke-width="3" fill="none"/>`;
       f += `<path d="M640 172 L816 172 Q836 172 836 156" stroke="#c9a35a" stroke-width="4" fill="none"/><line x1="680" y1="158" x2="680" y2="172" stroke="#c9a35a" stroke-width="3"/><line x1="790" y1="158" x2="790" y2="172" stroke="#c9a35a" stroke-width="3"/>`;
-      f += `<circle cx="636" cy="62" r="26" fill="#1b2430" stroke="#8a96a3" stroke-width="3"/><path d="M616 72 A24 24 0 0 1 656 72" stroke="#3ddc84" stroke-width="3" fill="none"/><path d="M616 72 A24 24 0 0 1 621 52" stroke="#ff5a5f" stroke-width="3.5" fill="none"/>`;
-      f += texte(616, 82, tr('vide'), { taille: 6, couleur: '#ff5a5f', police: MONO, gras: true }) + texte(657, 82, tr('plein'), { taille: 6, couleur: '#3ddc84', police: MONO, gras: true }) + texte(636, 100, tr('CARBURANT'), { taille: 6.5, couleur: '#ffe9b0', police: MONO, gras: true });
-      // Le bidon de carburant, à côté du traîneau
-      f += `<rect x="830" y="150" width="30" height="38" rx="4" fill="#d62839"/><rect x="836" y="144" width="12" height="8" rx="2" fill="#8a1a24"/>`;
+      f += `<line x1="636" y1="0" x2="636" y2="40" stroke="#8a96a3" stroke-width="2.5"/><circle cx="636" cy="40" r="3" fill="none" stroke="#8a96a3" stroke-width="2"/>`;
+      f += texte(636, 104, tr('BALANCE'), { taille: 6.5, couleur: '#ffe9b0', police: MONO, gras: true });
+      // Les étiquettes grattées par la Kère, tombées par terre
+      [[832, 176, -18], [852, 182, 12], [842, 168, 30]].forEach(([x, y, r]) => { f += `<g transform="rotate(${r} ${x} ${y})"><rect x="${x - 10}" y="${y - 5}" width="20" height="10" rx="1.5" fill="#fff8e6" stroke="#c9a86a" stroke-width=".8"/><path d="M${x - 7} ${y - 2} l14 4 M${x - 7} ${y + 2} l12 -4" stroke="#9b1b30" stroke-width="1"/></g>`; });
       let a = '';
       // Les 6 paquets, coincés, qui tressautent
       const paquets = [[312, 26, 26, '#c0612b'], [348, 18, 18, '#1d4f86'], [376, 32, 32, '#1f6a3d'], [418, 24, 22, '#8a5a1e'], [452, 30, 28, '#9b1b30'], [492, 22, 20, '#5a1784']];
       paquets.forEach(([x, l, h, c], i) => {
         a += calque('s6-paquet' + (i % 2 ? ' impair' : ''), x, 150 - h - 2, l, h + 2, `<rect x="${x}" y="${150 - h}" width="${l}" height="${h}" fill="${c}"/><rect x="${x + l / 2 - 2}" y="${150 - h}" width="4" height="${h}" fill="#f5c542" opacity=".85"/><rect x="${x}" y="${150 - h + h / 2 - 2}" width="${l}" height="4" fill="#f5c542" opacity=".85"/>` + texte(x + l / 2, 150 - h - 3 + 1, '?', { taille: 7, couleur: '#ffe9b0', gras: true }));
       });
-      a += calque('s6-aiguille', 616, 42, 40, 40, `<line x1="636" y1="62" x2="618" y2="56" stroke="#ffe9b0" stroke-width="2.2" stroke-linecap="round"/><circle cx="636" cy="62" r="3" fill="#ffe9b0"/>`);
-      a += calque('s6-bulles', 836, 128, 20, 22, `<circle cx="844" cy="144" r="1.8" fill="#ffd8a0"/><circle cx="848" cy="136" r="1.4" fill="#ffd8a0"/><circle cx="843" cy="130" r="1" fill="#ffd8a0"/>`);
+      a += calque('s6-aiguille', 596, 6, 80, 80, `<line x1="602" y1="46" x2="670" y2="46" stroke="#c9a35a" stroke-width="3.5" stroke-linecap="round"/><circle cx="636" cy="46" r="4" fill="#ffe9b0"/>` +
+        `<path d="M604 46 L596 70 M604 46 L612 70 M668 46 L660 70 M668 46 L676 70" stroke="#8a96a3" stroke-width="1.2"/><path d="M594 70 Q604 78 614 70Z M658 70 Q668 78 678 70Z" fill="#c9a35a"/>` +
+        `<rect x="598" y="60" width="12" height="10" fill="#1d4f86"/><rect x="662" y="58" width="12" height="12" fill="#9b1b30"/><path d="M614 47 l2 7 l2 -7 M626 47 l1.6 5 l1.6 -5 M648 47 l2 6 l2 -6" fill="#dff1ff"/>`);
       return { fond: f, calques: a };
     },
-    kere: { x: 712, y: 44, taille: 84, classe: 's6-kere', tailleObjet: 100,
-      objet: `<path d="M4 10 Q40 20 62 40 Q80 56 94 60" stroke="#ffffff" stroke-width="3.5" fill="none"/><path d="M4 10 Q40 20 62 40 Q80 56 94 60" stroke="#ff5a5f" stroke-width="3.5" stroke-dasharray="5 5" fill="none"/>` },
+    kere: { x: 712, y: 44, taille: 84, classe: 's6-kere', tailleObjet: 52,
+      // L'étiquette de poids qu'elle vient d'arracher
+      objet: `<g transform="rotate(-14 50 50)"><path d="M14 32 L70 32 L86 50 L70 68 L14 68 Z" fill="#fff8e6" stroke="#c9a86a" stroke-width="3"/><circle cx="73" cy="50" r="4" fill="#c9a86a"/><text x="42" y="57" font-size="19" font-weight="700" text-anchor="middle" fill="#9b1b30" font-family="monospace">? kg</text><path d="M20 38 L64 62 M22 62 L62 40" stroke="#3a4a7a" stroke-width="3" stroke-linecap="round" opacity=".7"/></g>` },
   };
 
   /* ---- Jour 7 : par la grande fenêtre de l'Observatoire, l'avenue de 100 maisons ; le
@@ -456,7 +459,7 @@
   };
 
   /* ---- Jour 12 : la Cabine Radio ; le poste bipe (ondes de l'antenne, voyant), l'affiche du code
-     Morse au mur, la bande de papier imprime les bips, et la Kère brandit le micro qu'elle a gelé. ---- */
+     Morse au mur, la bande de papier est gelée (rien d'écrit), et la Kère brandit le micro qu'elle a gelé. ---- */
   SC[12] = {
     piece: { mur: '#1d3b2a', motif: 'bois', sol: 'parquet', elements: ['fenetre', null, null] },
     dessin() {
@@ -475,9 +478,9 @@
       ['A •—', 'E •', 'O ———', 'S •••', 'T —'].forEach((l, i) => { f += texte(450, 78 + i * 11, l, { taille: 8, couleur: '#1d3b2a', police: MONO, gras: true }); });
       f += texte(450, 133, '…', { taille: 8, couleur: '#5a2e10', police: MONO });
       f += clou(450, 49);
-      // Les bips imprimés par le poste sur une bande de papier
-      f += `<path d="M356 146 Q370 152 384 148 L560 148 L560 162 L384 162 Q370 166 356 158 Z" fill="#fff8e6" stroke="#c9b48a" stroke-width="1"/>`;
-      f += texte(472, 158, '•—•  ••—  —••  ———  •—••  …', { taille: 7.5, couleur: '#3a2508', police: MONO, gras: true });
+      // La bande de papier du poste, gelée par la Kère : rien n'y est imprimé (il faut écouter les bips)
+      f += `<path d="M356 146 Q370 152 384 148 L560 148 L560 162 L384 162 Q370 166 356 158 Z" fill="#e4f4ff" stroke="#a9d4f0" stroke-width="1"/>`;
+      f += `<path d="M402 151 L412 158 M452 150 L446 158 L456 160 M506 151 L516 159 M534 150 L530 156" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" fill="none"/>`;
       let a = '';
       // Les ondes de l'antenne et le voyant du poste
       const onde = (r, k) => `<path class="onde o${k}" d="M${362 - r} ${45 - r * 0.6} A${r} ${r} 0 0 1 ${362 + r} ${45 - r * 0.6}" stroke="#7fe0a8" stroke-width="2" fill="none" stroke-linecap="round"/>`;

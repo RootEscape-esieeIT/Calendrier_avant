@@ -33,13 +33,12 @@
     imprimante: ['🖨️ L\'imprimante, en mode test : tape ce que tu veux, elle l\'imprime en binaire', '🖨️ The printer, in test mode: type anything, it prints it in binary'],
     a_imprimer: ['Texte à imprimer', 'Text to print'],
     ex_imprimer: ['Essaie A, puis B, puis a…', 'Try A, then B, then a…'],
-    identiques: ['{n} groupe(s) sur {t} identiques à l\'étiquette, à la même place', '{n} of {t} groups identical to the label, in the same place'],
     espace: ['espace', 'space'],
     // Circuit (jour 5)
     capteurs: ['Clique sur les capteurs pour les allumer ou les éteindre, et sur les portes pour changer leur type :', 'Click the sensors to switch them on or off, and the gates to change their type:'],
     alarme: ['ALARME', 'ALARM'],
     fil: ['fil', 'wire'],
-    lancer_tests: ['🧪 Lancer les 16 tests', '🧪 Run the 16 tests'],
+    lancer_tests: ['🧪 Lancer les 16 tests (🔋 = 1 tentative)', '🧪 Run the 16 tests (🔋 = 1 attempt)'],
     situation: ['Situation', 'Situation'],
     attendu: ['La règle dit', 'Rule says'],
     ton_circuit: ['Ton circuit', 'Your circuit'],
@@ -128,11 +127,14 @@
     correspond_aucun: ['❌ Aucune empreinte du registre ne correspond à ce texte.', '❌ No fingerprint in the register matches this text.'],
     catalogue: ['🎁 Le catalogue de l\'atelier (écrit exactement comme dans les lettres)', '🎁 The workshop catalogue (written exactly as in the letters)'],
     // Le code Morse (jour 12)
-    mo_bande: ['📻 La bande imprimée par la radio cette nuit (un groupe = une lettre) :', '📻 The strip printed by the radio tonight (one group = one letter):'],
-    mo_ecouter: ['🔊 Écouter le message', '🔊 Listen to the message'],
+    mo_bande: ['📻 Le message capté par la radio cette nuit : {n} lettres, une case par lettre. Rien n\'est écrit, il faut écouter ! Touche une case pour réécouter cette lettre toute seule.', '📻 The message picked up by the radio tonight: {n} letters, one box per letter. Nothing is written down, you have to listen! Tap a box to replay just that letter.'],
+    mo_sons: ['🎵 ti = un bip court et aigu · taa = un bip long et plus grave', '🎵 dit = a short, high beep · dah = a long, lower beep'],
+    mo_ecouter: ['🔊 Écouter tout le message', '🔊 Listen to the whole message'],
     mo_ecoute: ['🔊 Ça bipe…', '🔊 Beeping…'],
+    mo_case_aria: ['Réécouter la lettre {n}', 'Replay letter {n}'],
+    mo_muet: ['🔇 Les bruitages sont coupés : remets le son des bruitages pour entendre la radio.', '🔇 Sound effects are muted: turn sound effects back on to hear the radio.'],
     mo_table: ['📖 Le tableau du Morse (• = ti, court ; — = taa, long) :', '📖 The Morse table (• = dit, short; — = dah, long):'],
-    mo_manip: ['🎛️ Le manipulateur, pour t\'entraîner ou vérifier un groupe : appui court = ti (•), appui long = taa (—). La lettre s\'affiche quand tu t\'arrêtes. Essaie SOS !', '🎛️ The telegraph key, to practise or check a group: short press = dit (•), long press = dah (—). The letter appears when you stop. Try SOS!'],
+    mo_manip: ['🎛️ Ton brouillon : tape ce que tu as entendu, avec la touche (appui court = ti, appui long = taa) ou avec les boutons. La lettre s\'affiche quand tu t\'arrêtes. Essaie SOS !', '🎛️ Your scratchpad: tap what you heard, with the key (short press = dit, long press = dah) or with the buttons. The letter appears when you stop. Try SOS!'],
     mo_touche: ['Appuie', 'Press'],
     mo_touche_aria: ['Touche du manipulateur Morse : appui court ou long', 'Morse key: short or long press'],
     mo_encours: ['En cours :', 'Now:'],
@@ -574,29 +576,23 @@
     })();
   };
 
-  /* ---------- Jour 2 : l'imprimante à étiquettes, en mode test ---------- */
+  /* ---------- Jour 2 : l'imprimante à étiquettes, en mode test ----------
+     Elle imprime le code de ce qu'on tape, mais ne dit PAS si c'est le même que l'étiquette : avant, les
+     lettres justes devenaient vertes, et on trouvait le cadeau en essayant A, B, C… sans rien lire
+     (retour de l'utilisateur, 2026-11-28). C'est au joueur de comparer. */
   W.imprimante = (etiquette) => (zone) => {
     const octet = (c) => c.charCodeAt(0).toString(2).padStart(8, '0');
     const cases = etiquette.map((b, i) => h('span', { class: 'octet-etiquette' }, h('small', {}, i + 1), h('code', {}, b)));
     const champ = h('input', { type: 'text', class: 'champ-libre mono', maxlength: '24', placeholder: tt('ex_imprimer'), 'aria-label': tt('a_imprimer'), autocomplete: 'off', spellcheck: 'false' });
     const ticket = h('div', { class: 'ticket-imprime' });
-    const bilan = h('p', { class: 'petit centre bilan-imprime' });
     function maj() {
       const texte = [...champ.value].filter(ch => ch.charCodeAt(0) < 128);
-      ticket.innerHTML = '';
-      let pareils = 0;
-      texte.forEach((ch, i) => {
-        const b = octet(ch), ok = etiquette[i] === b;
-        if (ok) pareils++;
-        ticket.append(h('span', { class: 'octet-imprime' + (ok ? ' pareil' : '') }, h('b', {}, ch === ' ' ? '␣' : ch), h('code', {}, b)));
-      });
-      cases.forEach((c, i) => c.classList.toggle('pareil', texte[i] !== undefined && etiquette[i] === octet(texte[i])));
-      bilan.textContent = texte.length ? tt('identiques', { n: pareils, t: etiquette.length }) : '';
+      ticket.replaceChildren(...texte.map(ch => h('span', { class: 'octet-imprime' }, h('b', {}, ch === ' ' ? '␣' : ch), h('code', {}, octet(ch)))));
     }
     champ.addEventListener('input', maj);
     zone.append(
       h('p', { class: 'petit' }, tt('etiquette')), h('div', { class: 'etiquette-octets' }, cases),
-      h('div', { class: 'imprimante' }, h('p', { class: 'petit' }, tt('imprimante')), champ, ticket, bilan));
+      h('div', { class: 'imprimante' }, h('p', { class: 'petit' }, tt('imprimante')), champ, ticket));
   };
 
   /* ---------- Jour 5 : l'alarme anti-Kère, à câbler puis à tester ---------- */
@@ -650,7 +646,7 @@
 
     const tests = h('div', { class: 'tests-circuit', hidden: true });
     const boutonTests = h('button', { type: 'button', class: 'btn btn-principal' }, tt('lancer_tests'));
-    let envoye = false;
+    let envoye = false, dernierMontage = null;
     function maj() {
       const r = L.evaluerCircuit(portes, entrees);
       const v = { A: entrees.A, B: entrees.B, C: entrees.C, D: entrees.D, s1: r.s1, s2: r.s2, s3: r.s3, s4: r.s4 };
@@ -673,8 +669,17 @@
           lignes.map(l => h('tr', { class: l.ok ? 'ok' : 'rate' }, h('td', {}, bit(l.e.A)), h('td', {}, bit(l.e.B)), h('td', {}, bit(l.e.C)), h('td', {}, bit(l.e.D)),
             h('td', {}, l.voulu ? tt('sonne') : tt('silence')), h('td', {}, l.obtenu ? tt('sonne') : tt('silence')), h('td', {}, l.ok ? '✅' : '❌'))))));
       tests.hidden = false;
-      if (reussis === 16 && !envoye) { envoye = true; setTimeout(() => api.soumettre({ portes: portes.slice() }).then(r => { if (!r.ok) envoye = false; }), 700); }
-      else if (reussis < 16) api.message(tt('tests_ok', { n: reussis }), 'info');
+      // Chaque série de tests use une pile : elle part au serveur et compte comme une tentative
+      // (avant, les tests étaient gratuits : on cliquait les portes au hasard jusqu'à 16 / 16 ; retour de
+      // l'utilisateur, 2026-11-28). Le tableau reste affiché pour comprendre ce qui cloche.
+      // (le même montage, déjà testé, ne coûte rien de plus : seul le tableau se réaffiche)
+      const montage = portes.join(',');
+      if (envoye || montage === dernierMontage) return;
+      envoye = true;
+      dernierMontage = montage;
+      boutonTests.disabled = true;
+      const fin = (r) => { if (!r || !r.ok) envoye = false; boutonTests.disabled = false; };
+      setTimeout(() => Promise.resolve(api.soumettre({ portes: portes.slice() })).then(fin, () => fin(null)), reussis === 16 ? 700 : 0);
     });
     maj();
     // (sur téléphone, le schéma rapetisse : la légende des capteurs passe en dessous, en clair)
@@ -1111,31 +1116,36 @@
   };
 
   /* ---------- Jour 12 : le code Morse (la radio qui bipe) ----------
-     cfg = { message: 'RUDOLPH' }
-     Le message est imprimé sur la bande de papier, un groupe de signaux par lettre ; « Écouter » le
-     rejoue (bips, voyant, groupe en cours allumé). Le tableau du Morse reste sous les yeux.
-     Le manipulateur sert à s'entraîner ou à vérifier un groupe : appui court = ti (•), appui long = taa (—),
+     cfg = { groupes: ['.-.', '..-', …] } : les bips de chaque lettre (le serveur n'envoie pas les lettres).
+     Le message n'est écrit nulle part : il faut l'ÉCOUTER. Une case « ? » par lettre ; « Écouter » joue
+     tout le message (la case en cours s'allume), une case touchée rejoue sa lettre toute seule.
+     Pour bien distinguer les deux signaux : le ti est court et aigu, le taa long (3 ti) et plus grave,
+     avec un vrai silence entre deux bips pour pouvoir les compter. Le tableau du Morse reste sous les yeux.
+     Le manipulateur sert de brouillon : on y tape ce qu'on a entendu (appui court = ti, long = taa),
      la lettre s'affiche après un petit silence. Rien n'est envoyé au serveur : la réponse se tape. */
-  const MORSE = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--',
-    N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..' };
   W.morse = (cfg) => (zone, api) => {
+    const MORSE = L.MORSE;
     const INVERSE = Object.fromEntries(Object.entries(MORSE).map(([l, c]) => [c, l]));
     const signes = (code) => code.replace(/\./g, '•').replace(/-/g, '—');
-    const UNITE = 110;      // durée d'un ti à l'écoute (ms) ; un taa = 3 ti
+    const TI = 160;            // écoute : durée d'un ti (ms)
+    const TAA = 3 * TI;        // un taa = 3 ti, comme dans le vrai Morse
+    const ENTRE_BIPS = 260;    // silence entre deux bips d'une lettre (assez long pour les compter)
+    const ENTRE_LETTRES = 1300;
+    const AIGU = 880, GRAVE = 560; // le ti aigu, le taa plus grave : l'oreille les sépare tout de suite
     const SEUIL = 230;      // manipulateur : appui plus court = ti, plus long = taa
     const FIN_LETTRE = 850; // manipulateur : silence qui termine la lettre
 
-    /* Le bip : un son continu tant que la touche est enfoncée (volume des bruitages du jeu) */
+    /* Le bip : un son continu jusqu'à bipFin (volume des bruitages du jeu) */
     let ctx = null, osc = null, gain = null;
     const volume = () => (api && api.volumeSons ? api.volumeSons() : 0.7);
-    const bipDebut = () => {
+    const bipDebut = (frequence = 660) => {
       const v = volume();
       if (!(v > 0) || osc) return;
       try {
         if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         osc = ctx.createOscillator(); gain = ctx.createGain();
-        osc.type = 'sine'; osc.frequency.value = 660;
+        osc.type = 'sine'; osc.frequency.value = frequence;
         const t = ctx.currentTime;
         gain.gain.setValueAtTime(0.0001, t);
         gain.gain.exponentialRampToValueAtTime(0.22 * v * v, t + 0.01);
@@ -1151,29 +1161,48 @@
       osc = null;
     };
 
-    /* 1. La bande imprimée par la radio, et l'écoute */
-    const lettres = [...cfg.message];
+    /* 1. Le message de la radio : une case par lettre, rien d'écrit, on écoute */
+    const codes = cfg.groupes || [];
     const voyant = h('span', { class: 'voyant-morse', 'aria-hidden': 'true' });
-    const groupes = lettres.map((l, i) => h('span', { class: 'groupe-morse' },
-      h('b', {}, signes(MORSE[l])), h('small', {}, String(i + 1))));
+    const muet = h('p', { class: 'petit centre', hidden: true }, tt('mo_muet'));
     const bEcouter = h('button', { type: 'button', class: 'btn' }, tt('mo_ecouter'));
     let enLecture = false;
-    bEcouter.addEventListener('click', async () => {
+    // Pendant l'écoute, la musique de fond se tait (on entend mieux les bips), puis revient à la fin
+    const sourdine = (oui) => { if (api && api.sourdine) api.sourdine(oui); };
+    // Joue les lettres demandées (leurs numéros), en allumant la case en cours
+    const jouer = async (liste) => {
       if (enLecture) return;
+      const audible = volume() > 0;
+      muet.hidden = audible;
       enLecture = true; bEcouter.disabled = true; bEcouter.textContent = tt('mo_ecoute');
-      for (let i = 0; i < lettres.length && zone.isConnected; i++) {
-        groupes.forEach((g, k) => g.classList.toggle('joue', k === i));
-        for (const s of MORSE[lettres[i]]) {
-          voyant.classList.add('allume'); bipDebut();
-          await pause(s === '.' ? UNITE : 3 * UNITE);
-          voyant.classList.remove('allume'); bipFin();
-          await pause(UNITE);
+      try {
+        if (audible) { sourdine(true); await pause(350); } // le temps que la musique s'efface
+        for (let n = 0; n < liste.length && zone.isConnected; n++) {
+          const i = liste[n];
+          groupes.forEach((g, k) => g.classList.toggle('joue', k === i));
+          for (const s of codes[i]) {
+            if (!zone.isConnected) break; // la pièce a été fermée : on s'arrête tout de suite
+            voyant.classList.add('allume'); bipDebut(s === '.' ? AIGU : GRAVE);
+            await pause(s === '.' ? TI : TAA);
+            voyant.classList.remove('allume'); bipFin();
+            await pause(ENTRE_BIPS);
+          }
+          if (n < liste.length - 1 && zone.isConnected) await pause(ENTRE_LETTRES - ENTRE_BIPS);
         }
-        await pause(4 * UNITE);
+      } finally {
+        bipFin();
+        sourdine(false);
+        groupes.forEach(g => g.classList.remove('joue'));
+        enLecture = false; bEcouter.disabled = false; bEcouter.textContent = tt('mo_ecouter');
       }
-      groupes.forEach(g => g.classList.remove('joue'));
-      enLecture = false; bEcouter.disabled = false; bEcouter.textContent = tt('mo_ecouter');
+    };
+    const groupes = codes.map((c, i) => {
+      const b = h('button', { type: 'button', class: 'groupe-morse', 'aria-label': tt('mo_case_aria', { n: i + 1 }) },
+        h('b', { 'aria-hidden': 'true' }, '?'), h('small', { 'aria-hidden': 'true' }, String(i + 1)));
+      b.addEventListener('click', () => jouer([i]));
+      return b;
     });
+    bEcouter.addEventListener('click', () => jouer(codes.map((c, i) => i)));
 
     /* 2. Le tableau du Morse */
     const table = h('div', { class: 'table-morse' }, Object.entries(MORSE).map(([l, c]) =>
@@ -1231,16 +1260,19 @@
     const bTi = h('button', { type: 'button', class: 'btn btn-discret' }, tt('mo_ti'));
     const bTaa = h('button', { type: 'button', class: 'btn btn-discret' }, tt('mo_taa'));
     const bEffacer = h('button', { type: 'button', class: 'btn btn-discret' }, tt('mo_effacer'));
-    bTi.addEventListener('click', () => ajouter('.'));
-    bTaa.addEventListener('click', () => ajouter('-'));
+    // Chaque bouton fait entendre son bip (ti aigu, taa grave), pour comparer avec la radio
+    const bipSeul = (s) => { if (enLecture) return; bipDebut(s === '.' ? AIGU : GRAVE); setTimeout(bipFin, s === '.' ? TI : TAA); };
+    bTi.addEventListener('click', () => { ajouter('.'); bipSeul('.'); });
+    bTaa.addEventListener('click', () => { ajouter('-'); bipSeul('-'); });
     bEffacer.addEventListener('click', () => { clearTimeout(minuteur); code = ''; tapees.length = 0; majTape(); });
     majTape();
 
     zone.append(h('div', { class: 'poste-morse' },
       h('div', { class: 'recepteur-morse' },
-        h('p', { class: 'petit' }, voyant, ' ', tt('mo_bande')),
+        h('p', { class: 'petit' }, voyant, ' ', tt('mo_bande', { n: codes.length })),
         h('div', { class: 'bande-morse' }, groupes),
-        h('div', { class: 'centre' }, bEcouter)),
+        h('p', { class: 'petit centre' }, tt('mo_sons')),
+        h('div', { class: 'centre' }, bEcouter), muet),
       h('p', { class: 'petit' }, tt('mo_table')), table,
       h('div', { class: 'manip-morse' },
         h('p', { class: 'petit' }, tt('mo_manip')),

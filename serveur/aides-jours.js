@@ -15,4 +15,8 @@ const tableAlarme = () => L.situations().map(e => (e.A && !e.B) || (e.C && e.D))
 // Les 10 premiers caractères de l'empreinte SHA-256 d'une lettre (registre du Père Noël, jour 20)
 const empreinteCourte = (texte) => crypto.createHash('sha256').update(texte, 'utf8').digest('hex').slice(0, 10);
 
-module.exports = { enBinaire, tableAlarme, empreinteCourte };
+// « SOS » → ['...', '---', '...'] : le message de la radio (jour 12). Le navigateur reçoit les bips,
+// jamais les lettres : la réponse ne voyage pas en clair.
+const enMorse = (texte) => [...texte].map(l => L.MORSE[l]);
+
+module.exports = { enBinaire, tableAlarme, empreinteCourte, enMorse };

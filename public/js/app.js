@@ -1069,6 +1069,8 @@
       message: afficherMessage,
       // Le volume des bruitages (0 à 1), pour un mini-jeu qui fait ses propres sons (les bips du Morse)
       volumeSons: () => prefs.volSons || 0,
+      // Coupe la musique de fond le temps d'écouter (true), puis la fait revenir (false)
+      sourdine: (oui) => MUSIQUE.sourdine(oui),
       async soumettre(reponse) {
         try {
           const r = await appel('POST', `/api/jours/${n}/reponse`, { reponse });

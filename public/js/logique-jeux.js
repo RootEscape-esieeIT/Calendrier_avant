@@ -134,5 +134,46 @@
     return { total, aime: total >= seuil };
   }
 
-  return { sansAccents, PORTES_POSSIBLES, evaluerCircuit, situations, circuitValide, testerCircuit, analyserProgramme, executerProgramme, simulerCrepes, predire };
+  // Le code Morse (jour 12) : « . » = ti (court), « - » = taa (long)
+  const MORSE = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--',
+    N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..' };
+
+  /* Le programme du robot de chargement (jour 18). Entre la 1re ligne (la liste des poids) et le « si »
+     final, trois lignes : la boucle (BOUCLE), « total = 0 » (init) et « total = total + poids[i] » (add).
+     On peut déplacer init et add : avant la ligne BOUCLE, une ligne n'est faite qu'une fois ; après, elle
+     est DANS la boucle (décalée) et refaite à chaque tour. Renvoie ce que fait le robot, pour le tableau :
+     { debut: [{ op, total }], tours: [{ i, etapes: [{ op, total }] }], sortie } ou { erreur: 'i' | 'total' }
+     (la boîte qui n'existe pas encore). */
+  function executerDebogage(ordre, poids) {
+    const cles = ['BOUCLE', 'init', 'add'];
+    if (!Array.isArray(ordre) || ordre.length !== 3 || !cles.every(k => ordre.filter(x => x === k).length === 1)) return { erreur: 'invalide' };
+    const b = ordre.indexOf('BOUCLE');
+    let total;
+    const faire = (op, i) => {
+      if (op === 'init') { total = 0; return null; }
+      if (i === undefined) return 'i';
+      if (total === undefined) return 'total';
+      total += poids[i];
+      return null;
+    };
+    const debut = [], tours = [];
+    for (const op of ordre.slice(0, b)) {
+      const e = faire(op);
+      if (e) return { erreur: e, debut, tours };
+      debut.push({ op, total });
+    }
+    for (let i = 0; i < poids.length; i++) {
+      const etapes = [];
+      tours.push({ i, etapes });
+      for (const op of ordre.slice(b + 1)) {
+        const e = faire(op, i);
+        if (e) return { erreur: e, debut, tours };
+        etapes.push({ op, total });
+      }
+    }
+    if (total === undefined) return { erreur: 'total', debut, tours };
+    return { debut, tours, sortie: total };
+  }
+
+  return { sansAccents, PORTES_POSSIBLES, evaluerCircuit, situations, circuitValide, testerCircuit, analyserProgramme, executerProgramme, simulerCrepes, predire, executerDebogage, MORSE };
 });

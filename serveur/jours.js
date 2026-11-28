@@ -19,7 +19,7 @@
 // W.nom(…) décrit un mini-jeu du navigateur (public/js/widgets.js)
 // sous la forme { type: 'nom', params: [...] }.
 const W = new Proxy({}, { get: (_, type) => (...params) => ({ type, params }) });
-const { enBinaire, tableAlarme, empreinteCourte } = require('./aides-jours');
+const { enBinaire, tableAlarme, empreinteCourte, enMorse } = require('./aides-jours');
 // Le tableau ASCII des majuscules (lettre + code binaire), affiché au mur du Bureau du Courrier (jour 2).
 const tableAscii = () => '<div class="table-ascii">' + [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l => `<span><b>${l}</b><code>${l.charCodeAt(0).toString(2).padStart(8, '0')}</code></span>`).join('') + '</div>';
 // L'alphabet numéroté (A = 1 … Z = 26), en rappel sous l'énigme du sceau (jour 20).
@@ -59,12 +59,12 @@ const JOURS = [
 <p>Exemple avec <b>6</b> : la plus grande ampoule qui ne dépasse pas 6, c'est 4. Il reste 6 − 4 = 2 : on allume la 2. Il ne reste rien ! Donc 6 = 4 + 2 = <code>00000110</code>.</p>`,
   enigme: `<p>Sur la porte de l'atelier, la Kère a épinglé ce mot :</p>
 <blockquote class="note">« Le code de ma serrure ? Le <b>jour de Noël</b>, tout simplement. Enfin… si Noël arrive un jour cette année. Hi hi hi ! » <br><i>— La Kère de l'atelier</i></blockquote>
-<p>Le jour de Noël, c'est le <b>25 décembre</b>. Allume les ampoules pour que leur total fasse <b>25</b>, puis essaie d'ouvrir la porte !</p>
+<p>Trouve le code de la Kère, puis écris-le en binaire avec les ampoules. Attention : la guirlande n'affiche pas le total, c'est <b>toi</b> qui comptes !</p>
 <div class="rappel">📌 <b>Rappel</b> : de gauche à droite, les ampoules valent <code>128 · 64 · 32 · 16 · 8 · 4 · 2 · 1</code>. Chaque ampoule allumée ajoute sa valeur au total.</div>`,
   widget: W.ampoules(),
   indices: [
-    "Commence par la plus grande ampoule qui ne dépasse pas 25 : c'est la 16. Il reste alors 25 − 16 = 9 à trouver.",
-    "9 = 8 + 1. Allume donc les ampoules 16, 8 et 1 : 16 + 8 + 1 = 25.",
+    "Le jour de Noël, c'est le 25 décembre : le code est 25. Pour l'écrire, commence par la plus grande ampoule qui ne dépasse pas 25 : c'est la 16. Il reste 25 − 16 = 9.",
+    "Recommence avec ce qui reste : quelle est la plus grande ampoule qui ne dépasse pas 9 ? Allume-la, puis fais pareil avec le nouveau reste, jusqu'à ce qu'il ne reste plus rien.",
   ],
   lecon: `<p>Bravo ! Le jour de Noël, en binaire, s'écrit :</p>
 <div class="schema"><code>0 0 0 1 1 0 0 1</code> = 16 + 8 + 1 = <b>25</b></div>
@@ -113,7 +113,8 @@ const JOURS = [
 </ul>
 <p>Exemple : <code>011 00011</code> → minuscule, place 2 + 1 = 3 → <b>c</b>.</p>`,
   enigme: `<p>Un colis est arrivé avec cette étiquette, imprimée en binaire. <b>Quel cadeau contient-il ?</b></p>
-<p>Lis les groupes un par un grâce au petit cours… ou fais des essais avec l'imprimante : quand une lettre tapée donne exactement le même code que l'étiquette, à la même place, elle devient verte.</p>`,
+<p>Lis les groupes un par un grâce au petit cours. Pour vérifier une lettre, tape-la dans l'imprimante : elle imprime son code… à toi de le comparer avec l'étiquette !</p>
+<div class="rappel">📌 Les 3 premiers chiffres : <code>010</code> = majuscule, <code>011</code> = minuscule, <code>001</code> = espace. Les 5 derniers valent <code>16 · 8 · 4 · 2 · 1</code> : leur total donne la place de la lettre dans l'alphabet (A = 1, B = 2, C = 3…).</div>`,
   widget: W.imprimante(enBinaire('Pull moche')),
   reponses: ['2fb3991dc14d6fbce1298e4a15ab2116462bf45f60f2b4a5fa2606c3997299d6', 'e8d47d4e5b8496fede40f2df9262fdca7756ad2a984920db69b3304da643139d'],
   placeholder: 'Le cadeau…',
@@ -158,15 +159,17 @@ const JOURS = [
 <p>Arrivé au Z, on repart au début de l'alphabet, comme sur une <b>roue</b>. Avec cette clé, <code>NOEL</code> devient <code>QRHO</code>.</p>
 <p>Pour <b>déchiffrer</b>, on fait le chemin inverse : on recule chaque lettre du même nombre de crans.</p>
 <p>Et si on ne connaît pas la clé ? On peut essayer les 25 clés une par une… ou être malin : si on devine <b>un seul mot</b> du message, on trouve la clé tout de suite !</p>`,
-  enigme: `<p>Voici la lettre chiffrée par la Kère. Bonne nouvelle : on sait comment commencent les lettres au Père Noël !</p>
-<blockquote class="note">💡 Le premier mot de la lettre est <b>CHER</b>. Le premier K chiffré doit donc redevenir un <b>C</b>.</blockquote>
-<p>Tourne la roue jusqu'à ce que le premier mot devienne <b>CHER</b> : tout le message apparaîtra. <b>Quel cadeau l'enfant a-t-il demandé ?</b></p>`,
-  widget: W.cesar('KPMZ XMZM VWMT, KMBBM IVVMM RM DWCLZIQA CVM OCQBIZM MTMKBZQYCM XWCZ RWCMZ LC ZWKS LIVA UI KPIUJZM. UMZKQ ! TWC', 1),
+  enigme: `<p>Voici la lettre chiffrée par la Kère. Cette fois, la roue ne lit pas à ta place : elle montre seulement quelle lettre d'origine se cache sous chaque lettre chiffrée. À toi de la régler… puis de déchiffrer !</p>
+<blockquote class="note">💡 Bonne nouvelle : on sait comment commencent les lettres au Père Noël ! Le premier mot est <b>CHER</b>. Le premier mot chiffré, <b>KPMZ</b>, cache donc CHER : sous le K, la roue doit montrer un <b>C</b>.</blockquote>
+<p>1. Règle la roue grâce à CHER (touche le K du parchemin pour le repérer dans la roue).<br>2. Déchiffre le mot <u>souligné</u>, lettre par lettre : c'est le cadeau.</p>
+<p><b>Quel cadeau l'enfant a-t-il demandé ?</b></p>`,
+  // Le mot entre [crochets] est souligné sur le parchemin : c'est le cadeau à déchiffrer
+  widget: W.cesar('KPMZ XMZM VWMT, KMBBM IVVMM RM DWCLZIQA CVM [OCQBIZM] MTMKBZQYCM XWCZ RWCMZ LC ZWKS LIVA UI KPIUJZM. UMZKQ ! TWC', 1),
   reponses: ['8c7d9ed08f8a5ac97b1a43e480c52dc8fde6f010858680f3fccf0a3914a7bf51', 'd92902f496b0162d259e8ec84265b39d66cdd357827b0d5c8c01432b9dc2b3bd', '723c64647a2ecb32dcc93edbfaf34cdde384d13f6a197053d6da5aba50569227', '69e4c83b0f7ecf172e9b01696f844e03d99a96197060febd8567624c2b89930c'],
   placeholder: 'Le cadeau demandé…',
   indices: [
-    "Le premier mot chiffré est KPMZ. Tourne la roue jusqu'à ce qu'il devienne CHER : le K doit redevenir C.",
-    "Il faut reculer chaque lettre de 8 crans, comme les 8 rennes du Père Noël ! Le cadeau est écrit juste après « JE VOUDRAIS UNE ».",
+    "Touche le K du premier mot : il s'allume dans la roue. Tourne la roue jusqu'à ce que, juste sous ce K, apparaisse un C. Vérifie avec la lettre suivante : le P doit cacher un H.",
+    "La bonne position, c'est 8 (comme les 8 rennes du Père Noël !). Ensuite, prends le mot souligné lettre par lettre : touche chaque lettre et lis celle qui se cache dessous dans la roue.",
   ],
   lecon: `<p>La clé était <b>8</b>, comme les rennes du traîneau ! Avec le code de César, il n'y a que <b>25</b> clés possibles : on peut toutes les essayer en quelques minutes. Alors on a inventé mieux : le <b>chiffre de Vigenère</b> (1586) utilise plusieurs clés à tour de rôle. Il a été surnommé pendant près de 300 ans « le chiffre indéchiffrable » !</p>
 <h4>🕵️ Comment l'as-tu cassé ?</h4>
@@ -214,13 +217,13 @@ const JOURS = [
   enigme: `<p>La commande du jour est épinglée sur la machine :</p>
 <blockquote class="note">🎄 « Une boule <b>JAUNE</b>, bien brillante, pour le sommet du sapin ! » <br><i>— Les lutins décorateurs</i></blockquote>
 <div class="rappel">📌 <b>Rappel</b> : un code couleur = 3 paires, dans l'ordre <span class="r">Rouge</span>, <span class="g">Vert</span>, <span class="b">Bleu</span>. <code>00</code> = lampe éteinte, <code>FF</code> = lampe à fond.</div>
-<p>Tape un code dans le champ : la boule d'essai prend la couleur en direct. <b>Quel code donne une boule jaune ?</b></p>`,
+<p>Trouve le bon code grâce au petit cours, puis valide-le : la machine peindra la boule d'essai. <b>Quel code donne une boule jaune ?</b></p>`,
   widget: W.couleur(),
   reponses: ['67bc6c9e0281772c053b894fec941c34e8e09f1a25c618442013a3114b28d6b9', '566f54f819dabdb3f4c66f13bee24db3df0b00a635270a90077e4c8a530512e4'],
   placeholder: '#RRVVBB',
   indices: [
     "Regarde le tableau du petit cours : avec de la lumière, le jaune s'obtient en allumant le rouge et le vert.",
-    "Rouge à fond (FF), vert à fond (FF), bleu éteint (00) : le code est #FFFF00.",
+    "Pour le jaune : rouge à fond, vert à fond, bleu éteint. Écris la paire de chaque lampe (FF = à fond, 00 = éteinte), dans l'ordre rouge, vert, bleu.",
   ],
   lecon: `<p>Il fallait taper <code>#FFFF00</code> : <span class="r">rouge à fond</span>, <span class="g">vert à fond</span>, <span class="b">bleu éteint</span>. Surprenant, non ? Avec de la peinture, rouge + vert donnerait du marron ; avec de la lumière, ça donne du <b>jaune</b> !</p>
 <p>On parle de synthèse <b>additive</b> pour la lumière (on ajoute des lumières : ça s'éclaircit, jusqu'au blanc) et <b>soustractive</b> pour la peinture (on mélange des pigments : ça s'assombrit). Ce système à 3 lampes s'appelle le <b>RVB</b> (<i>RGB</i> en anglais).</p>
@@ -266,7 +269,8 @@ const JOURS = [
 <p>🔔 <b>La règle de l'alarme</b> (écrite sur le boîtier)</p>
 <p>« L'alarme doit sonner si <b>la porte est ouverte sans badge de lutin</b>, OU si <b>la fenêtre est ouverte pendant la nuit</b>. »</p>
 </div>
-<p>Clique sur les portes P1 à P4 pour changer leur type, et sur les capteurs pour voir le courant passer. Quand tu penses avoir trouvé, lance les <b>16 tests</b> : si ton alarme réagit comme la règle dans les 16 situations, la Réserve est sauvée !</p>`,
+<p>Clique sur les portes P1 à P4 pour changer leur type, et sur les capteurs pour voir le courant passer. Quand tu penses avoir trouvé, lance les <b>16 tests</b> : si ton alarme réagit comme la règle dans les 16 situations, la Réserve est sauvée !</p>
+<div class="rappel">🔋 Le testeur marche sur piles : <b>chaque série de tests compte comme une tentative</b>. Réfléchis d'abord, morceau par morceau, et vérifie à la main avec les capteurs avant de tester !</div>`,
   widget: W.circuit({
     titre: "Le circuit de l'alarme anti-Kère",
     entrees: [
@@ -280,7 +284,7 @@ const JOURS = [
   }),
   indices: [
     "Découpe la règle en deux morceaux. « Porte ouverte SANS badge », c'est : A ET (NON B). Donc P1 doit inverser le badge, et P2 relie la porte à ce « pas de badge ».",
-    "P1 = NON, P2 = ET. « Fenêtre ouverte pendant la nuit » : C ET D, donc P3 = ET. Et les deux morceaux sont reliés par un OU : P4 = OU.",
+    "Fais pareil avec le 2e morceau : « fenêtre ouverte pendant la nuit », il faut les DEUX en même temps (C et D) : quelle porte pour P3 ? Enfin, l'alarme sonne si le 1er morceau OU le 2e est vrai : c'est ce que doit faire P4.",
   ],
   lecon: `<p>Le bon circuit était : <b>P1 = NON</b> (pas de badge), <b>P2 = ET</b> (porte ouverte et pas de badge), <b>P3 = ET</b> (fenêtre ouverte et nuit), <b>P4 = OU</b> (l'un ou l'autre). En formule : <code>(A ET NON B) OU (C ET D)</code>.</p>
 <p>Tu as fait exactement comme un ingénieur : traduire une phrase en <b>logique</b>, puis <b>tester</b> toutes les situations. Les portes ET, OU, NON suivent l'<b>algèbre de Boole</b>, inventée par George Boole en 1854… presque 100 ans avant le premier ordinateur !</p>
@@ -304,30 +308,31 @@ const JOURS = [
   couleurs: ['#0b4d40', '#148f77'],
   concept: 'Les algorithmes de tri',
   givrin: {
-    ricane: "J'ai siphonné le carburant du traîneau. Il en reste juste assez pour quelqu'un de malin. Pas pour toi.",
+    ricane: "J'ai gratté toutes les étiquettes et gelé la balance. Elle pèsera juste assez pour quelqu'un de malin. Pas pour toi.",
     piques: [
-      "Panne sèche ! Le traîneau reste au garage et les enfants pleurent. Délicieux.",
+      "Le traîneau penche ! Il reste au garage et les enfants pleurent. Délicieux.",
       "Tu échanges les paquets comme on bat les cartes : au hasard, et en perdant.",
-      "Encore en panne ! Je vais finir par te vendre du carburant… très, très cher.",
+      "Encore raté ! Je vais finir par te vendre des pesées… très, très cher.",
     ],
-    fuite: "Tout est rangé et il reste du carburant ?! Je file, avant que tu me ranges dans un carton moi aussi !",
+    fuite: "Tout est rangé sans même voir les poids ?! Je file, avant que tu me ranges dans un carton moi aussi !",
   },
-  histoire: `<p>Dans le Garage du Traîneau, les cadeaux doivent monter dans le traîneau <b>du plus léger au plus lourd</b>. Mais le tapis roulant est à moitié gelé : la seule chose possible est d'<b>échanger deux paquets voisins</b>. Et chaque échange consomme du précieux carburant de traîneau…</p>`,
+  histoire: `<p>Dans le Garage du Traîneau, les cadeaux doivent monter dans le traîneau <b>du plus léger au plus lourd</b>. Mais le tapis roulant est à moitié gelé : la seule chose possible est d'<b>échanger deux paquets voisins</b>. Et la Kère a gratté toutes les étiquettes : <b>impossible de lire les poids</b> !</p>`,
   cours: `<p>Un <b>algorithme</b>, c'est une <b>méthode précise</b>, étape par étape, pour résoudre un problème. Une recette de cuisine ou la notice d'un meuble en kit sont des algorithmes !</p>
 <p>Pour ranger des objets du plus petit au plus grand, il existe une méthode toute simple, le <b>tri à bulles</b> : on parcourt la rangée de gauche à droite, et chaque fois que deux voisins sont dans le mauvais ordre, on les échange. Le plus gros « remonte » alors tout au bout, comme une bulle dans une limonade. Puis on recommence avec les autres.</p>
 <p>Exemple avec 3 paquets <code>3 kg · 1 kg · 2 kg</code> : on échange 3 et 1 → <code>1 · 3 · 2</code>, puis 3 et 2 → <code>1 · 2 · 3</code>. Rangé en 2 échanges !</p>
-<p>Ici, une seule opération est permise : <b>échanger deux paquets voisins</b>, avec le bouton <b>⇄</b> placé entre eux.</p>`,
-  enigme: `<p>Trie les paquets du plus léger (à gauche) au plus lourd (à droite). Il reste du carburant pour <b>12 échanges</b> : pas besoin d'être parfait, mais évite les échanges inutiles !</p>`,
+<p>Ici, une seule opération est permise : <b>échanger deux paquets voisins</b>, avec le bouton <b>⇄</b> placé entre eux. Et comme les étiquettes sont illisibles, on les compare d'abord avec la <b>balance ⚖️</b>.</p>`,
+  enigme: `<p>Trie les paquets du plus léger (à gauche) au plus lourd (à droite), puis <b>charge le traîneau</b>. Les poids sont cachés : entre deux voisins, clique sur <b>⚖️</b> pour savoir lequel est le plus lourd, et sur <b>⇄</b> pour les échanger.</p>
+<div class="rappel">📌 Le signe <b class="signe-tri mauvais">&gt;</b> veut dire : le paquet de gauche est <b>plus lourd</b>, il faut les échanger. Le signe <b class="signe-tri bon">&lt;</b> : ils sont dans le bon ordre. Une pesée reste retenue. La balance est à moitié gelée : <b>13 pesées</b> seulement, c'est assez si tu suis la méthode du petit cours sans peser au hasard.</div>`,
   widget: W.tri([
     { emoji: '🧸', poids: 4 }, { emoji: '🎈', poids: 1 }, { emoji: '🚂', poids: 6 },
     { emoji: '📚', poids: 3 }, { emoji: '🛷', poids: 5 }, { emoji: '🎁', poids: 2 },
-  ], 12),
+  ], 13),
   indices: [
-    "Commence par amener le plus lourd (le train, 6 kg) tout à droite : échange-le avec son voisin de droite, encore et encore.",
-    "Puis recommence avec le suivant (la luge, 5 kg), et ainsi de suite. N'échange jamais deux paquets déjà dans le bon ordre !",
+    "Fais comme le tri à bulles : pèse le 1er et le 2e paquet ; si le signe est > (celui de gauche est plus lourd), échange-les. Puis pèse le 2e et le 3e, et ainsi de suite jusqu'au bout de la rangée.",
+    "Après un passage complet, le plus lourd est arrivé tout à droite : recommence depuis la gauche. C'est rangé quand tous les signes entre voisins sont des < verts.",
   ],
-  lecon: `<p>Tu viens d'appliquer le <b>tri à bulles</b> : les gros paquets « remontent » vers la droite comme des bulles dans une limonade.</p>
-<p>Le minimum possible était de <b>8 échanges</b> : il y avait 8 paires de paquets dans le mauvais ordre (par exemple 4 kg placé avant 1 kg), et chaque échange entre voisins n'en corrige qu'une.</p>
+  lecon: `<p>Tu viens d'appliquer le <b>tri à bulles</b>… sans même voir les poids ! Les gros paquets « remontent » vers la droite comme des bulles dans une limonade.</p>
+<p>C'est exactement comme ça que trie un ordinateur : il ne « voit » pas toute la rangée d'un coup, il <b>compare deux éléments à la fois</b>. Ici, il fallait <b>8 échanges</b> (il y avait 8 paires de paquets dans le mauvais ordre) et une douzaine de pesées.</p>
 <p>Le problème : pour 1 000 cadeaux, le tri à bulles peut demander près de <b>500 000 échanges</b>. Les informaticiens ont inventé des tris bien plus malins, comme le <b>tri fusion</b> : couper la pile en deux, trier chaque moitié, puis fusionner les deux. Pour 1 000 cadeaux : environ <b>10 000 opérations</b> seulement.</p>
 <h4>🌍 Dans la vraie vie</h4>
 <ul>
@@ -360,8 +365,9 @@ const JOURS = [
 <p>La méthode la plus simple consiste à essayer les nombres un par un : 1, 2, 3… Elle finit toujours par marcher, mais avec 100 maisons, elle pourrait demander jusqu'à <b>100 essais</b> !</p>
 <p>La méthode maligne : proposer toujours le nombre <b>du milieu</b>. Quelle que soit la réponse, tu élimines <b>la moitié</b> des possibilités d'un coup !</p>
 <p>Exemple avec 20 maisons : tu proposes 10, on te répond « plus grand ». Il reste les maisons 11 à 20 : tu proposes le milieu, 15. Et ainsi de suite…</p>`,
-  enigme: `<p>Trouve la bonne maison en <b>10 essais maximum</b>, avant le lever du soleil. À chaque partie, la maison change : utilise la méthode du milieu, et regarde la zone dorée se réduire !</p>`,
-  widget: W.dichotomie(100, 10),
+  enigme: `<p>Trouve la bonne maison en <b>7 essais maximum</b>, avant le lever du soleil. À chaque partie, la maison change.</p>
+<div class="rappel">📌 7 essais, c'est juste ce qu'il faut… à condition de viser <b>toujours le milieu</b> des maisons encore possibles (la zone dorée). Au hasard, le soleil se lèvera avant !</div>`,
+  widget: W.dichotomie(100, 7),
   indices: [
     "Commence par la maison 50 : quelle que soit la réponse, tu élimines la moitié des maisons d'un coup.",
     "Vise toujours le milieu des maisons encore possibles (la zone dorée). Par exemple, s'il reste les maisons 51 à 100, essaie 75.",
@@ -401,7 +407,8 @@ const JOURS = [
   cours: `<p>Une carte comme celle-ci, avec des lieux reliés par des routes, les informaticiens l'appellent un <b>graphe</b>. Le Père Noël ne peut voler <b>que le long des routes dessinées</b>, et chaque route indique son temps de vol en minutes.</p>
 <p>La durée d'un trajet, c'est la <b>somme</b> des temps de toutes les routes empruntées. Par exemple, si une route de 3 min va de la Ferme au Pont, puis une route de 4 min du Pont à l'Église, le trajet Ferme → Pont → Église dure 3 + 4 = <b>7 minutes</b>.</p>
 <p>Pour trouver le trajet le plus rapide, il suffit de comparer les différents chemins possibles. Attention : un chemin avec peu d'étapes n'est pas toujours le plus court !</p>`,
-  enigme: `<p>Clique sur les lieux, un par un, pour tracer le trajet depuis le <b>Pôle Nord</b> jusqu'à la <b>Maison de Léa</b>. Le Père Noël n'acceptera que le trajet le plus rapide. Le temps total s'affiche sous la carte : compare les trajets !</p>`,
+  enigme: `<p>Clique sur les lieux, un par un, pour tracer le trajet depuis le <b>Pôle Nord</b> jusqu'à la <b>Maison de Léa</b>. Le Père Noël n'acceptera que le trajet le plus rapide.</p>
+<div class="rappel">📌 Le traîneau n'affiche pas le temps total : <b>additionne toi-même</b> les minutes écrites sur les routes de chaque trajet, et compare avant de te lancer.</div>`,
   widget: W.graphe(
     {
       A: { nom: 'Pôle Nord', emoji: '🎅', x: 60, y: 190, dxNom: 6 },
@@ -627,7 +634,7 @@ print(sables)</pre>
 {
   jour: 12,
   piece: {"mur":"#1d3b2a","motif":"bois","sol":"parquet","elements":["fenetre","tableau","etageres:📻🎧📡"],"meuble":"bureau","objets":["📻","🎙️","📜"]},
-  particules: ['📻', '❄️', '🦌'],
+  particules: ['📻', '❄️', '📡'],
   univers: "La Cabine Radio",
   emoji: '📻',
   couleurs: ['#1d3b2a', '#3f7d5a'],
@@ -635,14 +642,14 @@ print(sables)</pre>
   givrin: {
     ricane: "J'ai gelé le micro de la radio : plus un seul mot ne sortira de ce poste ! Il ne reste que des bips ridicules… ti, taa, ti. Personne ne comprend ce charabia !",
     piques: [
-      "Faux ! Ce renne-là n'existe même pas dans tes rêves.",
+      "Faux ! Ce nom-là, aucun lutin ne l'a jamais entendu.",
       "Raté. Tu confonds les ti et les taa, on dirait.",
-      "Non ! Le traîneau va rester coincé dans le brouillard…",
+      "Non ! Ta fête de la radio va finir dans le silence…",
     ],
-    fuite: "Tu comprends les bips ?! Alors c'est LUI qui va guider le traîneau… Je file avant qu'il m'éblouisse avec son nez !",
+    fuite: "Tu comprends les bips ?! Ce bon vieux Marconi serait fier de toi… Je file avant que ce poste se remette à parler !",
   },
-  histoire: `<p>Ce soir, un épais brouillard couvre le Pôle Nord, et le traîneau doit faire un vol d'essai. Le Père Noël a choisi le renne qui guidera l'attelage… mais la Kère a <b>gelé le micro</b> de la Cabine Radio : plus aucune voix ne passe !</p>
-<p>Heureusement, le vieux poste sait encore faire une chose : <b>biper</b>. Le Père Noël a tapoté son message en <b>code Morse</b>, et la radio l'a imprimé sur une bande de papier.</p>`,
+  histoire: `<p>Aujourd'hui, 12 décembre, c'est la grande fête de la Cabine Radio ! Chaque année à cette date, les lutins célèbrent un exploit : <b>le premier message radio qui a traversé l'océan</b>. Et chaque année, le Père Noël leur annonce par radio le nom du génie qui a réussi ce coup-là… mais cette fois, la Kère a <b>gelé le micro</b> : plus aucune voix ne passe !</p>
+<p>Heureusement, le vieux poste sait encore faire une chose : <b>biper</b>. Le Père Noël a tapoté le nom en <b>code Morse</b>… mais la Kère a aussi gelé l'imprimante de la radio : rien n'est écrit. Il va falloir <b>écouter</b> !</p>`,
   cours: `<p>Avant le téléphone, comment envoyer un message très loin, par un simple fil ou par radio ? En 1838, Samuel Morse et Alfred Vail inventent un code avec seulement <b>deux signaux</b> :</p>
 <ul>
 <li><b>•</b> un bip <b>court</b>, qu'on appelle « ti » ;</li>
@@ -653,23 +660,25 @@ print(sables)</pre>
 <p>SOS, c'est le célèbre appel au secours des bateaux : ti ti ti, taa taa taa, ti ti ti. Facile à reconnaître, même dans le bruit !</p>
 <p>L'astuce de Morse : les lettres qu'on utilise le plus ont les codes les plus courts. Le <b>E</b>, la lettre la plus fréquente, c'est juste <code>•</code>. Le <b>T</b>, juste <code>—</code>. Ça fait gagner du temps !</p>
 <p>Deux signaux seulement… ça ne te rappelle rien ? C'est comme le <b>binaire</b> du jour 1, avec ses 0 et ses 1 !</p>`,
-  enigme: `<p>Voici la bande imprimée par la radio. Chaque groupe de signaux est <b>une lettre</b>. Retrouve-les une par une dans le tableau du Morse, et lis le message du Père Noël.</p>
-<div class="rappel">📌 <b>•</b> = un ti (court), <b>—</b> = un taa (long). Compte bien les signaux de chaque groupe : <code>••</code> (I) n'est pas <code>•••</code> (S) !</div>
-<p><b>Quel renne guidera le traîneau ce soir ?</b></p>`,
-  widget: W.morse({ message: 'RUDOLPH' }),
-  reponses: ['ca6e917aa0c1f1e8b46d60115e3bc4d1535024556f7391ec76f03bb9a2aeeed5', 'f38fcfe6add69dfa0a1e0f201dc632c8b0d70e5586b925ca120ecf925612c61a', '7d00c5839826c09db5948a05194d8ad184e2ecd75d3f569b442d5ddedc0d5fce', '8bf49d514b57bc2033bb00e2b75f32bd9df48a898d4e7a8dfbcc1935a85ddc0d', 'b19889f8f4d1d262dd0336fb1ead5b1642cb088536a9d1035920b82ccb9d5fd4'],
-  placeholder: 'Le nom du renne…',
+  enigme: `<p>Écoute le message de la radio. Chaque case est <b>une lettre</b> : une petite suite de ti et de taa. Écoute les lettres une par une (touche une case pour la réécouter), retrouve chacune dans le tableau du Morse, et lis le nom tapé par le Père Noël.</p>
+<div class="rappel">📌 <b>ti</b> = <code>•</code> : un bip court et aigu. <b>taa</b> = <code>—</code> : un bip long et plus grave. Compte bien les bips de chaque lettre : ti ti (I) n'est pas ti ti ti (S) !</div>
+<p><b>Quel est le nom du génie de la radio ?</b></p>`,
+  widget: W.morse({ groupes: enMorse('MARCONI') }),
+  // MARCONI, GUGLIELMO MARCONI, G. MARCONI
+  reponses: ['f7d1d734d61c55a7295df6d288d8128f7093ad556584cbe997400130abf40e9f', '02ecf13df0ffdcba9e7b4b6fc7b38639c170c5d02bac53824c981e40b5d40c6b', 'e13012136b4525664424bb3f1acfa865bc49291380d7447a15556c588c4d7b77'],
+  placeholder: 'Le nom du génie de la radio…',
   indices: [
-    "Prends les groupes un par un. Le premier, • — •, c'est « ti taa ti » : dans le tableau, c'est la lettre R. Continue avec le deuxième !",
-    "Pas sûr d'un groupe ? Tape-le sur le manipulateur (court, long…) : la radio affiche la lettre. Et compte bien les ti : • • • • (quatre) n'est pas • • • (trois).",
+    "Écoute seulement la case 1 (touche-la). Tu entends « taa, taa » : c'est — —, la lettre M dans le tableau. Fais pareil avec la case 2 !",
+    "Pas sûr d'une lettre ? Réécoute sa case, et tape ce que tu entends avec les boutons ti et taa : la radio affiche la lettre. Et compte bien les bips : taa ti (N) n'est pas taa ti taa ti (C).",
   ],
-  lecon: `<p>Le message disait <b>RUDOLPH</b> 🦌🔴 : avec son nez rouge qui brille, c'est lui qui guide le traîneau dans le brouillard !</p>
-<p>Tu viens de lire du <b>code Morse</b> : chaque lettre devient une suite de signaux courts et longs. Avec seulement deux signaux, on peut tout écrire… exactement comme le <b>binaire</b> des ordinateurs, qui n'utilise que des 0 et des 1.</p>
+  lecon: `<p>Le message disait <b>MARCONI</b> 📻⚡ : Guglielmo Marconi, un jeune inventeur italien, l'un des pionniers de la radio.</p>
+<p>📅 <b>Le 12 décembre 1901</b>, à Terre-Neuve (aujourd'hui au Canada), Marconi colle l'oreille à son récepteur, relié à une antenne accrochée à un cerf-volant. Il guette un signal envoyé d'Angleterre, à environ 3 500 km, de l'autre côté de l'océan Atlantique… et il l'entend : <b>ti ti ti</b>, la lettre <b>S</b> en Morse ! C'est le premier message radio à traverser l'océan, sans aucun fil. Exactement ce que tu viens de faire : écouter des bips et les décoder. Il recevra le prix Nobel de physique en 1909.</p>
+<p>Tu viens de décoder du <b>code Morse</b> à l'oreille, comme les vrais opérateurs radio : chaque lettre devient une suite de signaux courts et longs. Avec seulement deux signaux, on peut tout écrire… exactement comme le <b>binaire</b> des ordinateurs, qui n'utilise que des 0 et des 1.</p>
 <p>Et l'astuce « lettre fréquente = code court » sert encore aujourd'hui : c'est une idée de <b>compression</b>, qu'on retrouve dans les fichiers ZIP et les photos JPEG.</p>
 <h4>🌍 Dans la vraie vie</h4>
 <ul>
 <li>Le Morse a été le premier « Internet » : dès les années 1840, le télégraphe envoyait des messages d'une ville à l'autre en quelques minutes, au lieu de plusieurs jours à cheval.</li>
-<li>Le <b>Titanic</b> a appelé au secours en Morse en 1912. Aujourd'hui encore, des radioamateurs s'en servent : un bip passe là où une voix se perd dans le bruit.</li>
+<li>Le <b>Titanic</b> a appelé au secours en Morse en 1912 : ses deux opérateurs radio travaillaient pour la compagnie de Marconi ! Aujourd'hui encore, des radioamateurs s'en servent : un bip passe là où une voix se perd dans le bruit.</li>
 <li>Les balises radio qui guident les avions répètent leur nom en Morse, pour que les pilotes vérifient qu'ils écoutent la bonne.</li>
 </ul>`,
   fragment: [19, '01001001'],
@@ -685,15 +694,15 @@ print(sables)</pre>
   couleurs: ['#5a1784', '#ab47bc'],
   concept: 'Détecter les erreurs (clé de contrôle)',
   givrin: {
-    ricane: "J'ai trafiqué deux étiquettes sur trois. La troisième ? Peut-être. Peut-être pas. J'adore le suspense.",
+    ricane: "Un coup de feutre, un chiffre effacé, et ta caisse est bloquée. Dix chiffres possibles, un seul juste : j'adore le suspense.",
     piques: [
-      "Faux ! Tu viens d'emballer un cadeau contrefait. Bravo, complice.",
+      "Faux ! La caisse fait BIP, et les Patins restent sur l'étagère.",
       "Raté. Même la caisse enregistreuse se moque de toi : bip, bip, NUL.",
       "Recompte. Ou ne recompte pas : j'adore te voir paniquer.",
     ],
-    fuite: "Démasquée par une simple addition ?! Je rends la monnaie et je file !",
+    fuite: "Retrouvé par une simple addition ?! Je rends la monnaie et je file !",
   },
-  histoire: `<p>À la Boutique du Chalet, trois cadeaux attendent d'être emballés. Mais la Kère est passée par là, un feutre à la main : elle a <b>changé un chiffre</b> sur deux étiquettes sur trois. Une seule étiquette est encore authentique… et la caisse peut le vérifier !</p>`,
+  histoire: `<p>À la Boutique du Chalet, trois cadeaux attendent d'être emballés. Mais la Kère est passée par là, un feutre à la main : elle a <b>gribouillé un chiffre</b> sur l'étiquette des Patins ! Le scanner refuse de la lire, et il faut taper le code à la main… Heureusement, la clé de contrôle va t'aider à retrouver le chiffre perdu.</p>`,
   cours: `<p>Un scanner peut se tromper, et une étiquette peut s'abîmer. Pour repérer les erreurs, on ajoute à la fin du code un chiffre spécial : la <b>clé de contrôle</b>. Elle ne dit rien sur le produit : elle est <b>calculée</b> à partir des autres chiffres.</p>
 <p>À la Boutique du Chalet, la règle est simple :</p>
 <div class="schema">La clé = le <b>dernier chiffre</b> de la somme des autres chiffres</div>
@@ -701,20 +710,22 @@ print(sables)</pre>
 <p>Autre exemple, <code>5 6 7 | 8</code> : 5 + 6 + 7 = 1<b>8</b>, on garde le dernier chiffre : la clé doit être <b>8</b> ✅.</p>
 <p>Si un chiffre a été mal lu ou trafiqué, la somme change, et la clé ne correspond plus : la caisse fait « BIP ✗ » !</p>`,
   enigme: `<div class="rappel">📌 <b>La règle</b> : additionne les 4 premiers chiffres. Le <b>dernier chiffre</b> de cette somme doit être égal à la clé (le 5ᵉ chiffre, en doré).</div>
-<p>Vérifie les trois étiquettes. <b>Quel cadeau porte le seul code authentique ?</b></p>`,
+<p>Vérifie d'abord la règle sur la Luge et le Puzzle (leurs étiquettes sont intactes), puis retrouve le chiffre gribouillé sur l'étiquette des Patins. <b>Quel est le chiffre caché ?</b></p>`,
+  // Le « ? » est le chiffre gribouillé : 4 + 3 + ? + 1 doit se terminer par 6 → 8
   widget: W.codesBarres([
-    { code: '52714', nom: '🛷 Luge' },
-    { code: '36246', nom: '🧩 Puzzle' },
-    { code: '43816', nom: '⛸️ Patins' },
+    { code: '52715', nom: '🛷 Luge' },
+    { code: '36245', nom: '🧩 Puzzle' },
+    { code: '43?16', nom: '⛸️ Patins' },
   ], true),
-  reponses: ['627248359ff436e3507d0407e91a556998fede8181aaf97ee74404bf7b2a335b', 'da23cdb73eaca46acb52dfd44ce523f2eb09ce85ec2b491d1d4e533a0b775b6b', '97bfa62ee949caf03d81d4d6a626dc35da08d41254026af5e1157eca24ca4a0a', '52097ed65c819cc10cbe512709d34e6bdce2ef12bea7baedd0ca917127fcfd00'],
-  placeholder: 'Le cadeau authentique…',
+  // 8, ou le code complet 43816
+  reponses: ['8b71f9d60503b0b0c85d4013e7c1b0ac4d23a09b85b8aeb54f9fdf69ee75a53e', '3c3f52feb9ee4fdb6dd7af66259a0f2c3211181e9418e9ab99fb5bb67016e091'],
+  placeholder: 'Le chiffre caché…',
   indices: [
-    "Luge : 5 + 2 + 7 + 1 = 15. Le dernier chiffre de 15 est 5… mais la clé de la Luge est 4. Raté pour la Luge ! Fais pareil pour les deux autres.",
-    "Puzzle : 3 + 6 + 2 + 4 = 15, la clé devrait être 5, or c'est 6. Il ne reste qu'une étiquette à vérifier…",
+    "Commence par ce que tu connais : 4 + 3 + 1 = 8. Il faut y ajouter le chiffre caché… et la somme doit se terminer par 6, la clé.",
+    "Essaie les chiffres un par un, dans ta tête : 8 + 1 = 9, 8 + 2 = 10, 8 + 3 = 11… Lequel donne une somme qui se termine par 6 ?",
   ],
-  lecon: `<p>Le seul code authentique était celui des <b>Patins</b> : 4 + 3 + 8 + 1 = 1<b>6</b>, et la clé est bien <b>6</b> ✅. La Luge (15 → clé 4 au lieu de 5) et le Puzzle (15 → clé 6 au lieu de 5) ont été trafiqués ❌.</p>
-<p>La clé de contrôle sert à <b>détecter les erreurs</b> : si un seul chiffre change, la somme change, et la clé ne correspond plus.</p>
+  lecon: `<p>Le chiffre caché était <b>8</b> : 4 + 3 + 8 + 1 = 1<b>6</b>, et la clé est bien <b>6</b> ✅.</p>
+<p>La clé de contrôle sert d'abord à <b>détecter les erreurs</b> : si un seul chiffre change, la somme change, et la clé ne correspond plus. Mais quand on sait <b>où</b> est le chiffre manquant, elle permet même de le <b>retrouver</b>, comme tu viens de le faire !</p>
 <p>Les vrais codes-barres (13 chiffres, appelés <b>EAN-13</b>) utilisent une règle un peu plus maligne : ils multiplient un chiffre sur deux par 3 avant d'additionner. Pourquoi ? Pour attraper aussi l'erreur la plus fréquente quand on recopie un code à la main : <b>inverser deux chiffres voisins</b> (avec une simple somme, 2 + 8 et 8 + 2, c'est pareil !).</p>
 <h4>🌍 Dans la vraie vie</h4>
 <ul>
@@ -753,7 +764,7 @@ print(sables)</pre>
 <tr><td>0</td><td class="allume">1</td><td>0</td><td><b>2</b></td></tr>
 <tr><td class="allume">1</td><td>0</td><td class="allume">1</td><td>4 + 1 = <b>5</b></td></tr>
 </table></div>`,
-  enigme: `<p>Chaque paquet porte son <b>numéro</b>, écrit en binaire. Clique sur les paquets <b>dans l'ordre des numéros</b> (1, 2, 3…) pour reconstituer le message, puis transmets-le. Le symbole ␣ représente une espace.</p>
+  enigme: `<p>Les paquets sont arrivés <b>scellés</b> : on ne voit que leur <b>numéro</b>, écrit en binaire. Clique sur les paquets <b>dans l'ordre des numéros</b> (1, 2, 3…), puis transmets-les au Pôle Sud : le message ne s'ouvrira que si l'ordre est bon !</p>
 <div class="rappel">📌 <b>Rappel</b> : en binaire sur 3 places, les places valent <code>4 · 2 · 1</code>. Exemple : <code>110</code> = 4 + 2 = 6.</div>`,
   widget: W.paquets([
     { seq: '100', data: ' À ' }, { seq: '010', data: 'OLL' }, { seq: '110', data: 'UIT' },
@@ -761,7 +772,7 @@ print(sables)</pre>
   ]),
   indices: [
     "Convertis d'abord chaque numéro : 001 = 1, 010 = 2, 011 = 2 + 1 = 3, 100 = 4… Le paquet n° 1 est celui qui porte 001.",
-    "Dans l'ordre : 001, 010, 011, 100, 101, 110. Le message commence par « DÉC »…",
+    "Range-les comme les pages d'un livre : écris à côté de chaque paquet le nombre qu'il vaut (par exemple 110 = 4 + 2 = 6, c'est donc le dernier), puis clique-les du plus petit au plus grand. « Vider le message » permet de recommencer.",
   ],
   lecon: `<p>Le message était : <b>« DÉCOLLAGE À MINUIT »</b> 🦌🛷.</p>
 <p>Sur Internet, toutes les données (messages, photos, vidéos) sont découpées en <b>paquets</b> d'environ 1 500 octets. Chaque paquet porte :</p>
@@ -1028,10 +1039,10 @@ ORDER BY prix DESC LIMIT 1</pre>
   couleurs: ['#8f1515', '#e53935'],
   concept: 'Les bugs et le débogage',
   givrin: {
-    ricane: "Je me suis cachée dans une seule ligne de ce programme. Une seule. Trouve-moi, si tu peux…",
+    ricane: "Je me suis cachée dans une seule ligne de ce programme. Une seule, au mauvais endroit. Répare-le, si tu peux…",
     piques: [
-      "Raté ! Cette ligne est innocente. Comme moi.",
-      "Tu accuses n'importe qui ! Il te faut des preuves, inspecteur.",
+      "Raté ! Ton robot est encore plus perdu qu'avant.",
+      "Tu déplaces les lignes au hasard ! Il te faut des preuves, inspecteur.",
       "Non. Explique le programme à un canard en plastique : lui, au moins, réfléchit.",
     ],
     fuite: "Déboguée ! Je suis déboguée ! Aaaaah !",
@@ -1046,20 +1057,24 @@ ORDER BY prix DESC LIMIT 1</pre>
 </ul>
 <p>La meilleure méthode pour trouver un bug : <b>jouer l'ordinateur</b>. Suis le programme ligne par ligne, en notant sur un papier ce que contient chaque boîte après chaque ligne.</p>`,
   enigme: `<p>Le robot doit additionner les poids des cadeaux à charger dans le traîneau, et prévenir s'ils dépassent 20 kg. Il y a 5 cadeaux (4, 1, 5, 2 et 3 kg) : le total devrait faire <b>15 kg</b>… mais le robot affiche <b>3</b> !</p>
-<p><b>Clique sur la ligne qui contient le bug.</b></p>`,
-  widget: W.debogage([
-    'poids = [4, 1, 5, 2, 3]',
-    'pour i allant de 0 à 4 :',
-    '    total = 0',
-    '    total = total + poids[i]',
-    'si total > 20 :',
-    '    afficher("Trop lourd !")',
-    'sinon :',
-    '    afficher(total)',
-  ]),
+<p><b>Lance le robot</b> pour voir ce qu'il fait, tour par tour. Trouve la ligne qui n'est pas au bon endroit, déplace-la avec <b>▲ ▼</b>, puis relance le robot : il doit afficher 15 !</p>
+<div class="rappel">📌 Une ligne placée sous « pour » est <b>décalée</b> : elle est refaite à chaque tour. Au-dessus, elle n'est faite qu'une fois. Lancer le programme d'origine est gratuit ; chaque programme <b>modifié</b> que tu lances compte comme une tentative.</div>`,
+  // Les lignes « total » se déplacent ; BOUCLE = la ligne « pour ». Au départ, les deux sont dans la boucle (le bug).
+  widget: W.debogage({
+    poids: [4, 1, 5, 2, 3],
+    depart: ['BOUCLE', 'init', 'add'],
+    lignes: {
+      debut: 'poids = [4, 1, 5, 2, 3]',
+      boucle: 'pour i allant de 0 à 4 :',
+      init: 'total = 0',
+      add: 'total = total + poids[i]',
+      fin: ['si total > 20 :', '    afficher("Trop lourd !")', 'sinon :', '    afficher(total)'],
+    },
+    trop: 'Trop lourd !',
+  }),
   indices: [
-    "Joue l'ordinateur : écris sur un papier la valeur de total après chaque ligne, tour après tour. Que vaut total à la fin du 1er tour ? Et à la fin du 2e ?",
-    "Au 2e tour (i = 1), total devrait passer de 4 à 5… Regarde quelle ligne est faite juste avant l'addition, à chaque tour. Elle est décalée : elle est donc DANS la boucle.",
+    "Lance le robot et regarde le tableau : au 2e tour, total devrait passer de 4 à 5… Que vaut-il juste avant qu'on ajoute le poids ?",
+    "Total repart de 0 à chaque tour : une ligne est refaite alors qu'elle ne devrait être faite qu'une fois, tout au début. Laquelle ? Fais-la sortir de la boucle.",
   ],
   lecon: `<p>Le bug était à la <b>ligne 3</b> : <code>total = 0</code> est décalée, donc <b>dans</b> la boucle. À chaque tour, le total est remis à zéro avant d'ajouter le poids suivant ! À la fin, il ne contient que le dernier poids : 3. La correction : sortir cette ligne de la boucle, pour qu'elle ne soit faite qu'une fois, au début.</p>
 <pre class="code">total = 0
@@ -1227,11 +1242,11 @@ pour i allant de 0 à 4 :
 <p>Attention, il se lit <b>en partant de la fin</b> : dans <code>www.meteo-exemple.fr</code>, le vrai site est <code>meteo-exemple.fr</code>. Ce qui se trouve devant, séparé par des points, ce sont des « sous-parties » choisies par le propriétaire : <code>neige.meteo-exemple.fr</code> appartient aussi à meteo-exemple.fr. Mais <code>meteo-exemple.fr.pirate.com</code> appartient à… <code>pirate.com</code> !</p>`,
   enigme: `<p>Examine chaque message comme un détective, <b>surtout l'adresse du lien</b>. Un seul est authentique : lequel ? Ne te fie ni au ton, ni à la politesse, ni à l'urgence.</p>`,
   widget: W.phishing([
-    { de: 'Père Noël &lt;<code>securite@pere-noeI.noel</code>&gt;', objet: '⚠️ URGENT !!! Votre compte sera supprimé dans 1 heure', corps: 'Cliquez immédiatement sur le lien ci-dessous et entrez votre mot de passe pour éviter la suppression de votre compte.', lien: 'https://pere-noeI.noel/connexion' },
-    { de: 'Service des Lutins &lt;<code>info@pere-noel.noel.verif-compte.com</code>&gt;', objet: 'Confirmez vos identifiants pour recevoir votre prime de Noël', corps: 'Pour recevoir votre prime de 500 sucres d\'orge, confirmez simplement votre identifiant et votre mot de passe sur notre page sécurisée.', lien: 'https://pere-noel.noel.verif-compte.com/prime' },
-    { de: 'Sécurité du Pôle Nord &lt;<code>securite@pere-noel.noel</code>&gt;', objet: '🔔 Nouvelle connexion à ton compte… depuis un glacier', corps: 'Quelqu\'un s\'est connecté à ton compte cette nuit, depuis un appareil inconnu. Si c\'était toi, ignore ce message. Sinon, va vérifier la liste de tes appareils dans ton espace habituel. Nous ne te demanderons jamais ton mot de passe par message.', lien: 'https://compte.pere-noel.noel/mes-appareils' },
-    { de: 'Le Père Noël &lt;<code>atelier@pere-noel-noel.com</code>&gt;', objet: 'Planning de l\'atelier pour la semaine', corps: 'Bonjour à tous ! Le planning de la semaine est disponible : connectez-vous pour le consulter. Merci pour votre super travail. 🎅', lien: 'https://pere-noel-noel.com/atelier/planning' },
-    { de: 'Père Noël Officiel &lt;<code>pere.noel.officiel@courriel-gratuit.net</code>&gt;', objet: 'FÉLICITATIONS !!! Vous avez gagné un traîneau électrique 🎁', corps: 'Vous êtes notre 1 000 000e visiteur ! Pour recevoir votre cadeau, payez seulement les frais de livraison (2 €) avec votre carte bancaire.', lien: 'http://pere-noel-cadeaux.com/gagner' },
+    { de: 'Père Noël &lt;<code>securite@pere-noeI.noel</code>&gt;', objet: '⚠️ URGENT !!! Votre compte sera supprimé dans 1 heure', corps: 'Cliquez immédiatement sur le lien ci-dessous et entrez votre mot de passe pour éviter la suppression de votre compte.', lien: 'https://pere-noeI.noel/connexion', suspects: ['pere-noeI'], explication: 'Regarde bien : <code>pere-noeI</code> s\'écrit avec un <b>i majuscule</b> à la place du <b>L minuscule</b> ! C\'est un faux site au nom presque identique. Et l\'urgence (« dans 1 heure ») sert à t\'empêcher de réfléchir.' },
+    { de: 'Service des Lutins &lt;<code>info@pere-noel.noel.verif-compte.com</code>&gt;', objet: 'Confirmez vos identifiants pour recevoir votre prime de Noël', corps: 'Pour recevoir votre prime de 500 sucres d\'orge, confirmez simplement votre identifiant et votre mot de passe sur notre page sécurisée.', lien: 'https://pere-noel.noel.verif-compte.com/prime', suspects: ['verif-compte','com'], explication: 'Le vrai propriétaire d\'une adresse, c\'est la <b>fin du nom</b>, juste avant le premier « / » : ici, c\'est <code>verif-compte.com</code> ! Le début <code>pere-noel.noel</code> n\'est qu\'un déguisement.' },
+    { de: 'Sécurité du Pôle Nord &lt;<code>securite@pere-noel.noel</code>&gt;', objet: '🔔 Nouvelle connexion à ton compte… depuis un glacier', corps: 'Quelqu\'un s\'est connecté à ton compte cette nuit, depuis un appareil inconnu. Si c\'était toi, ignore ce message. Sinon, va vérifier la liste de tes appareils dans ton espace habituel. Nous ne te demanderons jamais ton mot de passe par message.', lien: 'https://compte.pere-noel.noel/mes-appareils', explication: 'Son lien mène à <code>compte.pere-noel.noel</code>, qui se termine bien par <code>.pere-noel.noel</code> (« compte » n\'est qu\'une sous-partie du vrai site). Et il ne te demande pas ton mot de passe.' },
+    { de: 'Le Père Noël &lt;<code>atelier@pere-noel-noel.com</code>&gt;', objet: 'Planning de l\'atelier pour la semaine', corps: 'Bonjour à tous ! Le planning de la semaine est disponible : connectez-vous pour le consulter. Merci pour votre super travail. 🎅', lien: 'https://pere-noel-noel.com/atelier/planning', suspects: ['pere-noel-noel','com'], explication: 'Un message calme et poli… mais regarde l\'adresse : <code>pere-noel-noel.com</code>, avec un <b>tiret</b> à la place du point ! C\'est un tout autre site, qui imite le vrai. Un faux message n\'est pas forcément urgent, ni plein de fautes.' },
+    { de: 'Père Noël Officiel &lt;<code>pere.noel.officiel@courriel-gratuit.net</code>&gt;', objet: 'FÉLICITATIONS !!! Vous avez gagné un traîneau électrique 🎁', corps: 'Vous êtes notre 1 000 000e visiteur ! Pour recevoir votre cadeau, payez seulement les frais de livraison (2 €) avec votre carte bancaire.', lien: 'http://pere-noel-cadeaux.com/gagner', suspects: ['pere-noel-cadeaux','com'], explication: 'Trop beau pour être vrai ! L\'expéditeur utilise une messagerie gratuite, le lien mène à <code>pere-noel-cadeaux.com</code> (pas le vrai site), sans le « s » de https… et on te demande ta carte bancaire.' },
   ]),
   indices: [
     "Pour chaque lien, isole le nom du site (jusqu'au premier « / »), puis lis-le en partant de la fin. Le vrai site doit se terminer exactement par pere-noel.noel, avec un point juste avant (ou rien du tout).",
@@ -1545,13 +1560,6 @@ pour i allant de 0 à 4 :
 <ul>
 <li><b>Ada Lovelace</b> écrit en 1843 le premier programme informatique de l'histoire… pour une machine qui n'a jamais été construite !</li>
 <li><b>Alan Turing</b> décrit en 1936 une machine imaginaire capable de calculer tout ce qui est calculable : l'idée même de l'ordinateur.</li>
-</ul>
-<h4>🚀 Et maintenant ?</h4>
-<ul>
-<li><b>Scratch</b> (scratch.mit.edu) pour créer des jeux en assemblant des blocs ;</li>
-<li><b>France-IOI</b> (france-ioi.org) pour apprendre Python et l'algorithmique pas à pas ;</li>
-<li>le <b>concours Castor</b> et <b>Algoréa</b>, des défis d'informatique ludiques ;</li>
-<li><b>Root-Me</b> (root-me.org) pour les challenges de cybersécurité, quand tu voudras devenir un vrai hacker éthique 🕵️</li>
 </ul>
 <p class="grand">Joyeux Noël ! 🎄</p>`,
   fragment: null,

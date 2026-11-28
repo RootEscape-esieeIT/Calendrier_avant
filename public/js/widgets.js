@@ -47,7 +47,10 @@
 
   const W = {};
 
-  /* ---------- Jour 1 : la guirlande binaire ---------- */
+  /* ---------- Jour 1 : la guirlande binaire ----------
+     La guirlande montre seulement les 0 et les 1, pas leur total : c'est au joueur de faire l'addition
+     (sinon on clique au hasard jusqu'à voir le bon nombre, sans rien comprendre : retour de
+     l'utilisateur, 2026-11-28). Le total n'est donné qu'après un essai raté, pour apprendre de l'erreur. */
   W.ampoules = () => (zone, api) => {
     const valeurs = [128, 64, 32, 16, 8, 4, 2, 1];
     const etats = valeurs.map(() => false);
@@ -65,10 +68,7 @@
       guirlande.append(b);
     });
     function maj() {
-      const allumees = valeurs.filter((v, i) => etats[i]);
-      const total = allumees.reduce((a, v) => a + v, 0);
-      affichage.innerHTML = t("Ce que voit l'ordinateur :") + ' <code>' + etats.map(e => (e ? '1' : '0')).join(' ') + '</code>' +
-        ' <span class="total-binaire">= ' + (allumees.length > 1 ? allumees.join(' + ') + ' = ' : '') + '<b>' + total + '</b></span>';
+      affichage.innerHTML = t("Ce que voit l'ordinateur :") + ' <code>' + etats.map(e => (e ? '1' : '0')).join(' ') + '</code>';
     }
     maj();
     const bouton = h('button', { type: 'button', class: 'btn btn-principal' }, t("🔓 Essayer d'ouvrir la porte"));
@@ -81,10 +81,16 @@
   };
 
   /* ---------- Jour 3 : la roue de César (ou deux roues, quand la Kère alterne deux clés) ----------
-     Avec deux clés : la 1re lettre est décalée avec la roue dorée, la 2e avec la roue argentée, la 3e
+     Une clé : une vraie roue de chiffrement. La lettre RESTE chiffrée (sinon il suffit de tourner la
+     molette au hasard jusqu'à ce que le texte devienne lisible, sans réfléchir : retour de l'utilisateur,
+     2026-11-28). La roue montre seulement, sous chaque lettre chiffrée, sa lettre d'origine : on la règle
+     grâce au mot connu (CHER), puis on déchiffre soi-même le mot souligné, entre [crochets] dans le texte.
+     Toucher une lettre du parchemin (ou une colonne de la roue) l'allume des deux côtés.
+     Deux clés : la 1re lettre est décalée avec la roue dorée, la 2e avec la roue argentée, la 3e
      de nouveau avec la dorée… (on ne compte que les lettres). */
   W.cesar = (texte, nbCles = 1) => (zone) => {
     const deux = nbCles === 2;
+    if (!deux) return roueCesar(texte, zone);
     const roue = (nom) => ({ curseur: h('input', { type: 'range', min: '0', max: '25', value: '0', class: 'curseur', 'aria-label': nom }), valeur: h('b', { class: 'valeur-curseur' }, '0') });
     const roues = deux ? [roue(t('Roue dorée')), roue(t('Roue argentée'))] : [roue(t('Décalage'))];
     const sortie = h('pre', { class: 'parchemin' + (deux ? ' deux-cles' : '') });
@@ -110,7 +116,58 @@
     zone.append(...roues.map((r, i) => h('div', { class: 'reglage' + (deux ? (i ? ' argent' : ' or') : '') }, h('label', {}, titres[i] + ' ', r.valeur), r.curseur)), table, sortie);
   };
 
-  /* ---------- Jour 4 : la machine à peindre (la boule d'essai prend la couleur du code tapé) ---------- */
+  // La roue à une clé : la lettre reste chiffrée, la roue sert de table de correspondance
+  function roueCesar(texte, zone) {
+    const lettres = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+    const reculer = (c, k) => String.fromCharCode((c.charCodeAt(0) - 65 - k + 26) % 26 + 65);
+    const curseur = h('input', { type: 'range', min: '0', max: '25', value: '0', class: 'curseur', 'aria-label': t('Décalage') });
+    const valeur = h('b', { class: 'valeur-curseur' }, '0');
+    let choisie = null; // la lettre chiffrée touchée
+
+    // Le parchemin : chaque lettre peut se toucher ; le mot entre [crochets] est souligné
+    const sortie = h('pre', { class: 'parchemin parchemin-roue' });
+    sortie.innerHTML = texte.split(/(\[[^\]]*\])/).map(morceau => {
+      const souligne = /^\[.*\]$/.test(morceau);
+      const html = (souligne ? morceau.slice(1, -1) : morceau).replace(/[A-Z]|[^A-Z]+/g, m =>
+        (/^[A-Z]$/.test(m) ? `<span class="lc" data-l="${m}">${m}</span>` : echapper(m)));
+      return souligne ? `<span class="mot-souligne">${html}</span>` : html;
+    }).join('');
+
+    // La roue : une colonne par lettre chiffrée, avec dessous la lettre d'origine qui s'y cache.
+    // Les colonnes passent à la ligne sur un petit écran (le K ne doit jamais être caché hors de l'écran).
+    const bas = lettres.map(() => h('span', { class: 'bas' }));
+    const colonnes = lettres.map((l, i) => h('span', { class: 'col-roue', 'data-l': l }, h('span', { class: 'haut' }, l), bas[i]));
+    const table = h('div', { class: 'alphabet-roue' },
+      h('span', { class: 'col-etiquettes' }, h('span', {}, t('Lettre chiffrée')), h('span', {}, t("Lettre d'origine"))), colonnes);
+    const lecture = h('p', { class: 'lecture-roue', 'aria-live': 'polite' });
+
+    function maj() {
+      const k = +curseur.value;
+      valeur.textContent = k;
+      bas.forEach((c, i) => { c.textContent = reculer(lettres[i], k); });
+      colonnes.forEach(c => c.classList.toggle('choisie', c.dataset.l === choisie));
+      sortie.querySelectorAll('.lc').forEach(c => c.classList.toggle('choisie', c.dataset.l === choisie));
+      lecture.innerHTML = choisie
+        ? t('🔎 Le <b>{a}</b> chiffré cache un <b>{b}</b> (avec ce réglage de la roue).', { a: choisie, b: reculer(choisie, k) })
+        : t('👆 Touche une lettre du parchemin : elle s\'allume dans la roue.');
+    }
+    const choisir = (e) => {
+      const c = e.target.closest('[data-l]');
+      if (!c) return;
+      choisie = choisie === c.dataset.l ? null : c.dataset.l;
+      maj();
+    };
+    sortie.addEventListener('click', choisir);
+    table.addEventListener('click', choisir);
+    curseur.addEventListener('input', maj);
+    maj();
+    zone.append(h('div', { class: 'reglage reglage-roue' }, h('label', {}, t('🎡 Décalage de la roue :') + ' ', valeur), curseur), table, lecture, sortie);
+  }
+
+  /* ---------- Jour 4 : la machine à peindre ----------
+     La boule d'essai se peint quand on VALIDE son code, pas pendant qu'on le tape : avec l'aperçu en
+     direct, on trouvait le jaune en tapant des codes au hasard (retour de l'utilisateur, 2026-11-28).
+     Une erreur montre quand même la couleur obtenue : on apprend en se trompant. */
   W.couleur = () => (zone, api) => {
     const nuancier = h('div', { class: 'nuancier' },
       [['#FF0000', 'rouge'], ['#00FF00', 'vert'], ['#0000FF', 'bleu'], ['#FFFFFF', 'blanc'], ['#000000', 'noir']].map(([c, n]) =>
@@ -119,13 +176,13 @@
     const detail = h('div', { class: 'detail-rvb' });
     const deux = (n) => n.toString(16).toUpperCase().padStart(2, '0');
     function maj() {
-      const v = (api.champ ? api.champ.value : '').trim().replace(/^#/, '');
+      const v = (api.champ ? api.champ.dataset.peint || '' : '').trim().replace(/^#/, '');
       let hex = null;
       if (/^[0-9a-f]{6}$/i.test(v)) hex = v;
       else if (/^[0-9a-f]{3}$/i.test(v)) hex = v.split('').map(c => c + c).join('');
       if (!hex) {
         boule.style.setProperty('--teinte', '#4a5568');
-        detail.innerHTML = t("Tape un code dans le champ de réponse : la boule d'essai change de couleur en direct.");
+        detail.innerHTML = t("Tape ton code dans le champ de réponse, puis valide : la machine peint la boule d'essai.");
         return;
       }
       hex = hex.toUpperCase();
@@ -135,50 +192,59 @@
       const niveau = (x) => (x === 0 ? t('éteinte') : x === 255 ? t('à fond') : t('à {p} %', { p: Math.round(x / 2.55) }));
       detail.innerHTML = noms.map(([c, nom], i) => `<span class="${c}">${nom} <code>${deux(tape[i])}</code> ${niveau(tape[i])}</span>`).join('');
     }
-    if (api.champ) api.champ.addEventListener('input', maj);
+    // La machine peint au moment où l'on valide (le formulaire de réponse est géré par app.js)
+    if (api.champ && api.champ.form) api.champ.form.addEventListener('submit', () => { api.champ.dataset.peint = api.champ.value; maj(); });
     maj();
     zone.append(h('p', { class: 'petit centre' }, t("Quelques couleurs de base, pour t'inspirer :")), nuancier, h('div', { class: 'atelier-peinture' }, boule, detail));
   };
 
-  /* ---------- Jour 6 : le tri des cadeaux ---------- */
-  W.tri = (objets, maxEchanges) => (zone, api) => {
-    let ordre, echanges, termine, historique;
+  /* ---------- Jour 6 : le tri des cadeaux, à la balance ----------
+     Les poids sont CACHÉS (la Kère a gratté les étiquettes) : avant, on les voyait et on triait à l'œil,
+     sans méthode (retour de l'utilisateur, 2026-11-28). Entre deux voisins : ⚖️ pour les comparer, ⇄ pour
+     les échanger. Une pesée est retenue pour ces deux paquets (le signe reste affiché quand ils sont voisins),
+     et la balance gelée n'en fait que maxPesees. On charge le traîneau quand on pense avoir fini : le serveur
+     vérifie l'ordre (un mauvais chargement compte comme une tentative). */
+  W.tri = (objets, maxPesees) => (zone, api) => {
+    let ordre, pesees, connu, fini;
     const compteur = h('div', { class: 'compteur' });
-    const rangee = h('div', { class: 'rangee-tri' });
+    const rangee = h('div', { class: 'rangee-tri balance' });
     const recommencer = h('button', { type: 'button', class: 'btn' }, t('↺ Recommencer'));
-    function init() { ordre = objets.map(o => ({ ...o })); echanges = 0; historique = []; termine = false; rendre(); }
-    function rendre(flash) {
+    const charger = h('button', { type: 'button', class: 'btn btn-principal' }, t('🛷 Charger le traîneau'));
+    const cle = (a, b) => (a < b ? a + '-' + b : b + '-' + a);
+    // Ce qu'on sait de deux paquets : true = celui de gauche (a) est plus lourd que b
+    const plusLourd = (a, b) => { const r = connu.get(cle(a, b)); return r === undefined ? undefined : (a < b ? r : !r); };
+    function init() { ordre = objets.map((o, i) => i); pesees = 0; connu = new Map(); fini = false; rendre(); }
+    function rendre(bouge) {
       rangee.innerHTML = '';
-      ordre.forEach((o, i) => {
-        rangee.append(h('div', { class: 'colis' + (flash === i || flash === i - 1 ? ' bouge' : '') },
-          h('span', { class: 'emoji' }, o.emoji), h('span', { class: 'poids' }, o.poids + ' kg')));
-        if (i < ordre.length - 1) {
-          const b = h('button', { type: 'button', class: 'echange', title: t('Échanger ces deux paquets'), 'aria-label': t('Échanger {a} kg et {b} kg', { a: o.poids, b: ordre[i + 1].poids }) }, '⇄');
-          b.disabled = termine;
-          b.addEventListener('click', () => echanger(i));
-          rangee.append(b);
-        }
+      ordre.forEach((id, i) => {
+        const o = objets[id];
+        rangee.append(h('div', { class: 'colis' + (bouge === i || bouge === i - 1 ? ' bouge' : '') },
+          h('span', { class: 'emoji' }, o.emoji), h('span', { class: 'poids' }, fini ? o.poids + ' kg' : '? kg')));
+        if (i === ordre.length - 1) return;
+        const voisin = ordre[i + 1], lourd = plusLourd(id, voisin);
+        const signe = lourd === undefined ? h('span', { class: 'signe-tri' }, '?')
+          : h('span', { class: 'signe-tri ' + (lourd ? 'mauvais' : 'bon'), title: lourd ? t('{a} est plus lourd que {b}', { a: o.emoji, b: objets[voisin].emoji }) : t('{a} est plus léger que {b}', { a: o.emoji, b: objets[voisin].emoji }) }, lourd ? '>' : '<');
+        const peser = h('button', { type: 'button', class: 'echange', title: t('Peser ces deux paquets'), 'aria-label': t('Peser {a} et {b}', { a: o.emoji, b: objets[voisin].emoji }) }, '⚖️');
+        peser.disabled = fini || lourd !== undefined || pesees >= maxPesees;
+        peser.addEventListener('click', () => { connu.set(cle(id, voisin), id < voisin ? o.poids > objets[voisin].poids : objets[voisin].poids > o.poids); pesees++; rendre(); if (pesees >= maxPesees) api.message(t('⚖️ La balance a gelé ! Si les paquets ne sont pas encore rangés, clique sur « Recommencer ».'), 'info'); });
+        const echanger = h('button', { type: 'button', class: 'echange', title: t('Échanger ces deux paquets'), 'aria-label': t('Échanger {a} et {b}', { a: o.emoji, b: objets[voisin].emoji }) }, '⇄');
+        echanger.disabled = fini;
+        echanger.addEventListener('click', () => { [ordre[i], ordre[i + 1]] = [ordre[i + 1], ordre[i]]; rendre(i + 1); });
+        rangee.append(h('div', { class: 'ecart-tri' }, signe, peser, echanger));
       });
-      const reste = maxEchanges - echanges;
-      compteur.innerHTML = t(I18N.pluriel(reste) ? '⛽ Carburant : <b>{n}</b> échanges restants sur {max}' : '⛽ Carburant : <b>{n}</b> échange restant sur {max}', { n: reste, max: maxEchanges });
+      const reste = maxPesees - pesees;
+      compteur.innerHTML = t(I18N.pluriel(reste) ? '⚖️ Balance : <b>{n}</b> pesées restantes sur {max}' : '⚖️ Balance : <b>{n}</b> pesée restante sur {max}', { n: reste, max: maxPesees });
+      charger.disabled = fini;
     }
-    function echanger(i) {
-      if (termine) return;
-      [ordre[i], ordre[i + 1]] = [ordre[i + 1], ordre[i]];
-      echanges++;
-      historique.push(i);
-      const trie = ordre.every((o, k) => k === 0 || ordre[k - 1].poids <= o.poids);
-      if (trie) { termine = true; rendre(i + 1); api.soumettre({ echanges: historique.slice() }); return; }
-      if (echanges >= maxEchanges) {
-        termine = true; rendre(i + 1);
-        api.message(t('⛽ Plus de carburant ! Les cadeaux ne sont pas encore triés. Clique sur « Recommencer ».'));
-        return;
-      }
-      rendre(i + 1);
-    }
-    recommencer.addEventListener('click', init);
+    charger.addEventListener('click', async () => {
+      charger.disabled = true;
+      const r = await api.soumettre({ ordre: ordre.slice() });
+      if (r && r.ok) { fini = true; rendre(); } // les étiquettes réapparaissent
+      else charger.disabled = false;
+    });
+    recommencer.addEventListener('click', () => { if (!fini) init(); });
     init();
-    zone.append(compteur, rangee, h('div', { class: 'centre' }, recommencer));
+    zone.append(compteur, rangee, h('div', { class: 'centre' }, charger, ' ', recommencer));
   };
 
   /* ---------- Jour 7 : la recherche dichotomique ---------- */
@@ -239,7 +305,10 @@
     zone.append(statut, rue, form, journal, h('div', { class: 'centre' }, rejouer));
   };
 
-  /* ---------- Jour 8 : le plus court chemin ---------- */
+  /* ---------- Jour 8 : le plus court chemin ----------
+     Le trajet rappelle les minutes de chaque route, mais pas le total : c'est au joueur d'additionner et de
+     comparer (avant, le total s'affichait et on essayait les trajets un par un : retour de l'utilisateur,
+     2026-11-28). Un trajet trop lent donne son total, dans le message du serveur. */
   W.graphe = (noeuds, aretes, depart, arrivee) => (zone, api) => {
     const voisins = {};
     for (const [a, b, w] of aretes) {
@@ -274,7 +343,6 @@
     const trajet = h('div', { class: 'trajet' });
     const annuler = h('button', { type: 'button', class: 'btn' }, t('↩ Annuler la dernière étape'));
     const recommencer = h('button', { type: 'button', class: 'btn' }, t('↺ Recommencer'));
-    const total = () => chemin.slice(1).reduce((acc, id, i) => acc + voisins[chemin[i]][id], 0);
     function cliquer(id) {
       const dernier = chemin[chemin.length - 1];
       if (dernier === arrivee) return;
@@ -295,7 +363,7 @@
       if (dernier !== arrivee) Object.keys(voisins[dernier]).forEach(id => { if (!chemin.includes(id)) elNoeuds[id].classList.add('accessible'); });
       let txt = noeuds[chemin[0]].nom;
       for (let i = 1; i < chemin.length; i++) txt += ` → ${noeuds[chemin[i]].nom} <small>(+${voisins[chemin[i - 1]][chemin[i]]})</small>`;
-      trajet.innerHTML = `🛷 ${txt}<br>${t('⏱️ Temps total :')} <b>${total()} min</b>`;
+      trajet.innerHTML = `🛷 ${txt}`;
       annuler.disabled = chemin.length <= 1;
     }
     annuler.addEventListener('click', () => { if (chemin.length > 1) { chemin.pop(); maj(); } });
@@ -375,8 +443,10 @@
      etiquettes : [{ code: '52714', nom: '🛷 Luge' }, …]. Le brouillon n'est pas corrigé.
      simple : la clé (dernier chiffre) = le dernier chiffre de la somme des autres ; sinon, règle EAN-13 (poids 1 et 3). */
   W.codesBarres = (etiquettes, simple = false) => (zone) => {
+    // Un « ? » dans le code : chiffre gribouillé au feutre par la Kère (à retrouver grâce à la clé)
     const dessin = (chiffres) => {
-      const d = chiffres.split('').map(Number);
+      const brouille = chiffres.indexOf('?');
+      const d = chiffres.split('').map(c => (c === '?' ? 0 : Number(c)));
       const svg = s('svg', { viewBox: '0 0 300 90', class: 'code-barres', 'aria-hidden': 'true' });
       svg.append(s('rect', { x: 0, y: 0, width: 300, height: 90, fill: '#fff', rx: 6 }));
       // Barres décoratives, étirées pour occuper toute l'étiquette quel que soit le nombre de chiffres
@@ -388,7 +458,13 @@
         motif(n).forEach((w, j) => { if (j % 2 === 0) svg.append(s('rect', { x, y: 8, width: w * 1.6 * k, height: 62, fill: '#111' })); x += (w * 1.6 + 0.6) * k; });
         if (i === 0 || i === 6) x += 3 * k;
       });
-      d.forEach((n, i) => svg.append(s('text', { x: 14 + (i + 0.5) * ((x - 14) / d.length), y: 84, 'text-anchor': 'middle', 'font-size': simple ? '14' : '11', 'font-weight': simple && i === d.length - 1 ? '700' : '400', 'font-family': 'monospace', fill: simple && i === d.length - 1 ? '#a07a10' : '#111' }, String(n))));
+      const cx = (i) => 14 + (i + 0.5) * ((x - 14) / d.length);
+      if (brouille >= 0) {
+        // Le gribouillis : une tache d'encre sur les barres et sur le chiffre
+        svg.append(s('ellipse', { cx: cx(brouille), cy: 46, rx: 30, ry: 40, fill: '#1d2440' }),
+          s('path', { d: `M${cx(brouille) - 24} 20 q12 -8 24 4 t22 0 M${cx(brouille) - 26} 46 q14 10 26 -2 t24 4 M${cx(brouille) - 22} 70 q10 -9 22 2 t20 -2`, stroke: '#3a4a7a', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }));
+      }
+      d.forEach((n, i) => svg.append(s('text', { x: cx(i), y: 84, 'text-anchor': 'middle', 'font-size': simple ? '14' : '11', 'font-weight': simple && i === d.length - 1 ? '700' : '400', 'font-family': 'monospace', fill: i === brouille ? '#ffffff' : simple && i === d.length - 1 ? '#a07a10' : '#111' }, i === brouille ? '?' : String(n))));
       return svg;
     };
     if (simple) {
@@ -398,7 +474,7 @@
       const table = h('table', { class: 'tableau calcul-ean' });
       table.append(h('tr', {}, h('th', {}, ''), Array.from({ length: n - 1 }, (_, i) => h('th', {}, i + 1)), h('th', {}, t('Clé')), h('th', {}, t('Somme (brouillon)'))));
       etiquettes.forEach((e) => {
-        table.append(h('tr', { class: 'ligne-chiffres' }, h('th', {}, e.nom), e.code.split('').map((c, i) => h('td', { class: i === n - 1 ? 'cle' : '' }, c)),
+        table.append(h('tr', { class: 'ligne-chiffres' }, h('th', {}, e.nom), e.code.split('').map((c, i) => h('td', { class: c === '?' ? 'inconnu' : i === n - 1 ? 'cle' : '' }, c)),
           h('td', {}, h('input', { type: 'text', class: 'case-suivi', 'aria-label': t('brouillon') }))));
       });
       zone.append(cartes, h('div', { class: 'defilement' }, table), h('p', { class: 'petit centre' }, t('La dernière case (en doré) est la clé de contrôle. La colonne « Somme » est ton brouillon.')));
@@ -417,16 +493,18 @@
     zone.append(cartes, h('div', { class: 'defilement' }, table), h('p', { class: 'petit centre' }, t('La dernière case (en doré) est la clé de contrôle. Les lignes « Produits » sont ton brouillon.')));
   };
 
-  /* ---------- Jour 14 : les paquets réseau ---------- */
+  /* ---------- Jour 14 : les paquets réseau ----------
+     Les paquets sont SCELLÉS : on ne voit que leur numéro en binaire, et le message ne s'ouvre qu'une fois
+     transmis dans le bon ordre. Avant, on lisait « DÉC », « OLL », « AGE »… et on reformait le message
+     comme une anagramme, sans lire les numéros (retour de l'utilisateur, 2026-11-28). */
   W.paquets = (paquets) => (zone, api) => {
     let choisis = [];
     const boutons = [];
     const zonePaquets = h('div', { class: 'paquets' });
-    const visible = (t) => t.replace(/ /g, '␣');
     paquets.forEach((p, i) => {
-      const b = h('button', { type: 'button', class: 'paquet', 'aria-label': t('Paquet numéro {seq}', { seq: p.seq }) },
-        h('span', { class: 'entete-paquet' }, 'SEQ ', h('code', {}, p.seq), p.taille ? [' · ' + t('TAILLE') + ' ', h('code', {}, p.taille)] : null),
-        h('span', { class: 'donnees' }, visible(p.data)));
+      const b = h('button', { type: 'button', class: 'paquet scelle', 'aria-label': t('Paquet numéro {seq}', { seq: p.seq }) },
+        h('span', { class: 'entete-paquet' }, 'SEQ'), h('code', { class: 'seq-paquet' }, p.seq),
+        h('span', { class: 'sceau-paquet', 'aria-hidden': 'true' }, '📦'));
       b.addEventListener('click', () => {
         if (b.disabled) return;
         b.disabled = true;
@@ -440,13 +518,14 @@
     const vider = h('button', { type: 'button', class: 'btn' }, t('🗑️ Vider le message'));
     const transmettre = h('button', { type: 'button', class: 'btn btn-principal' }, t('📨 Transmettre au Pôle Sud'));
     vider.addEventListener('click', () => { choisis = []; boutons.forEach(b => (b.disabled = false)); maj(); });
-    transmettre.addEventListener('click', () => {
+    transmettre.addEventListener('click', async () => {
       if (!choisis.length) { api.message(t("Clique d'abord sur les paquets pour reconstituer le message."), 'info'); return; }
-      api.soumettre({ ordre: choisis.slice() });
+      const r = await api.soumettre({ ordre: choisis.slice() });
+      // Le bon ordre : le message s'ouvre enfin
+      if (r && r.ok) reassemblage.innerHTML = '<span class="petit">' + t('📬 Message ouvert au Pôle Sud :') + '</span> <code>' + echapper(choisis.map(i => paquets[i].data).join('')) + '</code>';
     });
     function maj() {
-      const texte = choisis.map(i => paquets[i].data).join('');
-      reassemblage.innerHTML = '<span class="petit">' + t('Message reconstitué :') + '</span> <code>' + (texte ? echapper(visible(texte)) : '…') + '</code>';
+      reassemblage.innerHTML = '<span class="petit">' + t("Ordre d'envoi :") + '</span> ' + (choisis.length ? choisis.map(i => '<code>' + paquets[i].seq + '</code>').join(' → ') : '…');
     }
     maj();
     zone.append(h('p', { class: 'petit' }, t("Paquets reçus (dans l'ordre d'arrivée) :")), zonePaquets, reassemblage, h('div', { class: 'centre' }, vider, transmettre));
@@ -469,45 +548,130 @@
     zone.append(h('p', { class: 'petit' }, t('Les codes possibles :')), legende, liste, h('div', { class: 'centre' }, verifier));
   };
 
-  /* ---------- Jour 18 : le débogage ---------- */
-  W.debogage = (lignes) => (zone, api) => {
-    const bloc = h('div', { class: 'code-cliquable', role: 'list' });
-    lignes.forEach((l, i) => {
-      const b = h('button', { type: 'button', class: 'ligne-code', role: 'listitem' }, h('span', { class: 'numero' }, i + 1), h('code', {}, l));
-      b.addEventListener('click', async () => {
-        const r = await api.soumettre({ ligne: i });
-        if (r.ok) b.classList.add('bug');
-        else if (r.message) b.classList.add('saine');
-      });
-      bloc.append(b);
+  /* ---------- Jour 18 : le débogage ----------
+     On CORRIGE le bug au lieu de cliquer sur la ligne fautive (en cliquant, on finissait par tomber dessus
+     au hasard : retour de l'utilisateur, 2026-11-28). Les deux lignes « total » se déplacent avec ▲ ▼ ;
+     au-dessus de la ligne « pour », une ligne n'est faite qu'une fois, en dessous elle est dans la boucle.
+     « Lancer le robot » montre ce qu'il fait tour par tour (gratuit pour le programme d'origine) ;
+     un programme modifié part au serveur et compte comme une tentative. */
+  W.debogage = (cfg) => (zone, api) => {
+    const L = global.LOGIQUE;
+    let ordre = cfg.depart.slice();
+    const essayes = new Set([cfg.depart.join(',')]);
+    let fini = false;
+    const texte = { init: cfg.lignes.init, add: cfg.lignes.add };
+    const bloc = h('div', { class: 'code-cliquable code-deplacable' });
+    const trace = h('div', { class: 'trace-debogage', 'aria-live': 'polite' });
+    const lancer = h('button', { type: 'button', class: 'btn btn-principal' }, t('▶ Lancer le robot'));
+    const origine = h('button', { type: 'button', class: 'btn' }, t("↺ Programme d'origine"));
+    const ligne = (n, code, k) => {
+      const l = h('div', { class: 'ligne-code' + (k !== undefined ? ' deplacable' : '') }, h('span', { class: 'numero' }, n), h('code', {}, code));
+      if (k !== undefined) {
+        const haut = h('button', { type: 'button', class: 'btn-ligne', 'aria-label': t('Monter la ligne {n}', { n }) }, '▲');
+        const bas = h('button', { type: 'button', class: 'btn-ligne', 'aria-label': t('Descendre la ligne {n}', { n }) }, '▼');
+        haut.disabled = fini || k === 0;
+        bas.disabled = fini || k === ordre.length - 1;
+        haut.addEventListener('click', () => deplacer(k, -1));
+        bas.addEventListener('click', () => deplacer(k, 1));
+        l.append(h('span', { class: 'boutons-ligne' }, haut, bas));
+      }
+      return l;
+    };
+    function rendre() {
+      bloc.innerHTML = '';
+      let n = 1;
+      bloc.append(ligne(n++, cfg.lignes.debut));
+      const b = ordre.indexOf('BOUCLE');
+      ordre.forEach((op, k) => bloc.append(op === 'BOUCLE' ? ligne(n++, cfg.lignes.boucle) : ligne(n++, (k > b ? '    ' : '') + texte[op], k)));
+      cfg.lignes.fin.forEach(l => bloc.append(ligne(n++, l)));
+    }
+    function deplacer(k, d) {
+      [ordre[k], ordre[k + d]] = [ordre[k + d], ordre[k]];
+      trace.innerHTML = '';
+      rendre();
+    }
+    // Le tableau : ce que fait le robot, et ce que vaut total après chaque ligne
+    function montrer(x) {
+      const etape = (e) => `<code>${echapper(texte[e.op].trim())}</code> → total = <b>${e.total}</b>`;
+      const lignesT = [];
+      if (x.debut.length) lignesT.push(`<tr><th>${t('Avant la boucle')}</th><td>${x.debut.map(etape).join('<br>')}</td></tr>`);
+      x.tours.forEach(tr => lignesT.push(`<tr><th>${t('Tour {n} (i = {i})', { n: tr.i + 1, i: tr.i })}</th><td>${tr.etapes.map(etape).join('<br>') || '—'}</td></tr>`));
+      const fin = x.erreur ? t("💥 Le robot s'arrête : la boîte <code>{b}</code> n'existe pas encore à ce moment-là.", { b: x.erreur })
+        : t('🤖 Le robot affiche : <b>{s}</b>', { s: x.sortie > 20 ? echapper(cfg.trop) : x.sortie });
+      trace.innerHTML = `<p class="petit">${t('Ce que fait le robot, tour par tour :')}</p><div class="defilement"><table class="tableau compact table-trace">${lignesT.join('')}</table></div><p class="sortie-robot">${fin}</p>`;
+    }
+    lancer.addEventListener('click', async () => {
+      if (fini) return;
+      montrer(L.executerDebogage(ordre, cfg.poids));
+      const cle = ordre.join(',');
+      if (essayes.has(cle)) return; // le programme d'origine, ou un programme déjà essayé : rien de plus à payer
+      essayes.add(cle);
+      lancer.disabled = true;
+      const r = await api.soumettre({ ordre: ordre.slice() });
+      lancer.disabled = false;
+      if (r && r.ok) { fini = true; rendre(); }
     });
-    zone.append(bloc);
+    origine.addEventListener('click', () => { if (fini) return; ordre = cfg.depart.slice(); trace.innerHTML = ''; rendre(); });
+    rendre();
+    zone.append(bloc, h('div', { class: 'centre' }, lancer, ' ', origine), trace);
   };
 
-  /* ---------- Jour 21 : le hameçonnage ---------- */
+  /* ---------- Jour 21 : le hameçonnage, en détective ----------
+     Le nom du site de chaque lien est découpé en morceaux cliquables (aux points). Pour démasquer un faux,
+     on clique sur le morceau qui le trahit (m.suspects) : son explication s'affiche. Accuser un morceau
+     innocent part au serveur et compte comme une tentative. Quand tous les faux sont démasqués, le dernier
+     message est le vrai. Avant, on cliquait « c'est le vrai » au hasard jusqu'à tomber dessus (retour de
+     l'utilisateur, 2026-11-28). */
   W.phishing = (messages) => (zone, api) => {
     const boite = h('div', { class: 'boite-mail' });
+    const demasques = {};
+    const faux = messages.map((m, i) => i).filter(i => messages[i].suspects);
+    const cartes = [];
+    let fini = false;
     messages.forEach((m, i) => {
       const verdict = h('div', { class: 'verdict', hidden: true });
-      const bouton = h('button', { type: 'button', class: 'btn' }, t("✅ C'est le vrai !"));
+      // L'adresse : le protocole, le nom du site (en morceaux cliquables) et la page
+      const [, proto, site, page] = /^(https?:\/\/)([^/]*)(.*)$/.exec(m.lien) || [null, '', m.lien, ''];
+      const morceaux = site.split('.').map((p, k) => {
+        const b = h('button', { type: 'button', class: 'morceau-lien', 'aria-label': t('Accuser « {p} »', { p }) }, p);
+        b.addEventListener('click', () => accuser(i, p, b));
+        return k ? ['.', b] : [b];
+      }).flat();
       const carte = h('article', { class: 'courriel' },
         h('div', { class: 'entete-mail' }, h('div', { html: '<b>' + t('De :') + '</b> ' + m.de }), h('div', { html: '<b>' + t('Objet :') + '</b> ' + m.objet })),
         h('p', { html: m.corps }),
-        h('div', { class: 'lien-mail' }, '🔗 ', h('code', {}, m.lien)),
-        h('div', { class: 'droite' }, bouton),
+        h('div', { class: 'lien-mail' }, '🔗 ', h('code', {}, proto, morceaux, page)),
         verdict);
-      bouton.addEventListener('click', async () => {
-        const r = await api.soumettre({ choix: i });
-        if (r.ok) carte.classList.add('authentique');
-        else if (r.piege) {
-          carte.classList.add('piege');
-          verdict.hidden = false;
-          verdict.innerHTML = '🎣 <b>' + t('Piège !') + '</b> ' + r.piege;
-        }
-      });
+      cartes.push({ carte, verdict });
       boite.append(carte);
     });
-    zone.append(boite);
+    async function accuser(i, p, b) {
+      const m = messages[i];
+      if (fini || demasques[i] !== undefined) return;
+      if (m.suspects && m.suspects.includes(p)) {
+        demasques[i] = p;
+        b.classList.add('accuse');
+        cartes[i].carte.classList.add('piege');
+        cartes[i].verdict.hidden = false;
+        cartes[i].verdict.innerHTML = '🎣 <b>' + t('Piège démasqué !') + '</b> ' + m.explication;
+        if (faux.every(k => demasques[k] !== undefined)) {
+          fini = true;
+          const r = await api.soumettre({ demasques: { ...demasques } });
+          if (r && r.ok) messages.forEach((x, k) => {
+            if (x.suspects) return;
+            cartes[k].carte.classList.add('authentique');
+            cartes[k].verdict.hidden = false;
+            cartes[k].verdict.innerHTML = '✅ <b>' + t('Le vrai message !') + '</b> ' + (x.explication || '');
+          });
+          else fini = false;
+        }
+        return;
+      }
+      // Un morceau innocent : le serveur compte l'erreur (et la Kère ricane)
+      b.classList.add('innocent');
+      await api.soumettre({ choix: i, morceau: p });
+    }
+    zone.append(h('p', { class: 'petit' }, t('🔍 Clique sur le morceau du lien qui trahit chaque faux message :')), boite);
   };
 
   global.h = h;
