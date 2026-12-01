@@ -34,7 +34,13 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '10m', index: 'index.html' }));
+// La page, le style et les scripts sont revérifiés à chaque chargement (une simple question au serveur,
+// « 304 : rien n'a changé » le plus souvent) : après une mise à jour, plus de mélange d'ancien style et de
+// nouveaux scripts pendant 10 minutes. Les images, vidéos et musiques, lourdes, restent gardées 10 minutes.
+app.use(express.static(path.join(__dirname, '..', 'public'), {
+  maxAge: '10m', index: 'index.html',
+  setHeaders: (res, fichier) => { if (/\.(html|css|js)$/.test(fichier)) res.setHeader('Cache-Control', 'no-cache'); },
+}));
 app.use('/api', express.json({ limit: '16kb' }));
 
 /* ---------- Qui est connecté ? (cookie de session signé) ---------- */
