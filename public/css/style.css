@@ -430,6 +430,9 @@ body.hors-ligne .statut { color: #ff9a9a; }
   .contenu-cours pre.code { font-size: 0.8rem; padding: 0.6rem 0.7rem; }
 }
 @media (max-width: 360px) { .contenu-cours pre.code { font-size: 0.76rem; padding: 0.55rem 0.6rem; } }
+/* (sur un tout petit écran, une longue ligne de code — « WHERE vitesse > 60 AND nez_rouge = 'non' » — passe
+   à la ligne au lieu d'obliger à faire glisser le bloc) */
+@media (max-width: 380px) { pre.code { white-space: pre-wrap; } }
 .enigme { margin-top: 1.1rem; }
 .enigme > p:first-child { margin-top: 0; }
 .widget { margin: 1rem 0; }
@@ -522,7 +525,10 @@ pre.code .mot { color: #ff9f6b; font-weight: 700; }
     linear-gradient(180deg, #f9f0d9, #ecd9ad);
   color: #3b2a12; font-family: var(--plume-ecriture); font-size: 1.04rem; line-height: 1.7;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), inset 0 0 50px rgba(140, 90, 30, 0.32);
-  transform: rotate(-0.6deg);
+  /* (penchée comme une vraie lettre posée ; sur un téléphone elle se tient droite, voir plus bas : très haute,
+     la moindre inclinaison décalait son haut d'une dizaine de pixels contre un bord de l'écran) */
+  --penche: -0.6deg;
+  transform: rotate(var(--penche));
 }
 /* Le givre qui gagne les coins (plus fort quand Kryos apparaît) et la lueur de la bougie,
    sous le texte (z-index négatif dans le contexte créé par le transform). */
@@ -594,14 +600,14 @@ pre.code .mot { color: #ff9f6b; font-weight: 700; }
 /* La lettre sort de l'enveloppe et se déplie vers le joueur */
 .lettre-pole-nord.sortie { animation: lettre-sortie 1.1s cubic-bezier(0.2, 0.8, 0.25, 1) 2.75s both; transform-origin: 50% 0; }
 @keyframes lettre-sortie {
-  from { opacity: 0; transform: translateY(60px) scale(0.4) rotateX(62deg) rotate(-0.6deg); }
+  from { opacity: 0; transform: translateY(60px) scale(0.4) rotateX(62deg) rotate(var(--penche)); }
   35% { opacity: 1; }
-  to { opacity: 1; transform: translateY(0) scale(1) rotateX(0deg) rotate(-0.6deg); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotateX(0deg) rotate(var(--penche)); }
 }
 .lettre-pole-nord.tampon { animation: tampon 0.4s ease-out; }
-@keyframes tampon { 0%, 100% { transform: rotate(-0.6deg); } 30% { transform: rotate(-0.6deg) scale(0.992) translateY(2px); } }
+@keyframes tampon { 0%, 100% { transform: rotate(var(--penche)); } 30% { transform: rotate(var(--penche)) scale(0.992) translateY(2px); } }
 .lettre-pole-nord.frisson { animation: frisson 0.6s; }
-@keyframes frisson { 0%, 100% { transform: rotate(-0.6deg); } 15% { transform: rotate(-1.1deg) translate(-4px, 1px); } 35% { transform: rotate(0deg) translate(4px, -1px); } 55% { transform: rotate(-1deg) translate(-3px, 0); } 75% { transform: rotate(-0.3deg) translate(2px, 1px); } }
+@keyframes frisson { 0%, 100% { transform: rotate(var(--penche)); } 15% { transform: rotate(calc(var(--penche) - 0.5deg)) translate(-4px, 1px); } 35% { transform: rotate(calc(var(--penche) + 0.6deg)) translate(4px, -1px); } 55% { transform: rotate(calc(var(--penche) - 0.4deg)) translate(-3px, 0); } 75% { transform: rotate(calc(var(--penche) + 0.3deg)) translate(2px, 1px); } }
 
 /* L'enveloppe arrive de très loin, à travers la tempête : un point doré qui tournoie et grossit
    en volant vers le joueur, puis elle perd son sceau et s'ouvre. */
@@ -676,10 +682,10 @@ pre.code .mot { color: #ff9f6b; font-weight: 700; }
   background: radial-gradient(ellipse 70% 60% at 50% 80%, rgba(255, 236, 170, 0.95), rgba(255, 205, 90, 0.5) 45%, rgba(255, 190, 70, 0) 80%);
 }
 @keyframes lettre-magie {
-  0% { transform: rotate(-0.6deg); }
-  20%, 40%, 60%, 80% { transform: rotate(-0.6deg) translate(-1.5px, 1px); }
-  30%, 50%, 70%, 90% { transform: rotate(-0.6deg) translate(1.5px, -1px); }
-  100% { transform: rotate(-0.6deg) scale(0.97); }
+  0% { transform: rotate(var(--penche)); }
+  20%, 40%, 60%, 80% { transform: rotate(var(--penche)) translate(-1.5px, 1px); }
+  30%, 50%, 70%, 90% { transform: rotate(var(--penche)) translate(1.5px, -1px); }
+  100% { transform: rotate(var(--penche)) scale(0.97); }
 }
 @keyframes lueur-magie { from { opacity: 0; } 70% { opacity: 1; } to { opacity: 1; } }
 .teleportation { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: auto; }
@@ -808,8 +814,8 @@ pre.code .mot { color: #ff9f6b; font-weight: 700; }
    même sans rotation.) */
 .lettre-pole-nord.assaut { animation: tremble-gel 0.14s linear 3; }
 .lettre-pole-nord.assaut.fissure { animation: secousse-gel 0.14s linear 3; }
-@keyframes tremble-gel { 0%, 100% { transform: rotate(-0.6deg); } 25% { transform: rotate(-0.8deg) translate(-1.5px, 1px); } 50% { transform: rotate(-0.4deg) translate(1.5px, -1px); } 75% { transform: rotate(-0.7deg) translate(-1px, 0); } }
-@keyframes secousse-gel { 0%, 100% { transform: rotate(-0.6deg); } 25% { transform: rotate(-0.8deg) translate(-1.5px, 1px); } 50% { transform: rotate(-0.4deg) translate(1.5px, -1px); } 75% { transform: rotate(-0.7deg) translate(-1px, 0); } }
+@keyframes tremble-gel { 0%, 100% { transform: rotate(var(--penche)); } 25% { transform: rotate(calc(var(--penche) - 0.2deg)) translate(-1.5px, 1px); } 50% { transform: rotate(calc(var(--penche) + 0.2deg)) translate(1.5px, -1px); } 75% { transform: rotate(calc(var(--penche) - 0.1deg)) translate(-1px, 0); } }
+@keyframes secousse-gel { 0%, 100% { transform: rotate(var(--penche)); } 25% { transform: rotate(calc(var(--penche) - 0.2deg)) translate(-1.5px, 1px); } 50% { transform: rotate(calc(var(--penche) + 0.2deg)) translate(1.5px, -1px); } 75% { transform: rotate(calc(var(--penche) - 0.1deg)) translate(-1px, 0); } }
 
 /* Le givre envahit la lettre depuis les bords, jusqu'au centre */
 @property --fonte { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
@@ -987,6 +993,8 @@ pre.code .mot { color: #ff9f6b; font-weight: 700; }
 /* Petit rappel dans une énigme (les valeurs des ampoules, l'alphabet numéroté…) */
 .rappel { margin: 0.8rem 0; padding: 0.55rem 0.9rem; border-radius: 10px; background: rgba(255, 214, 110, 0.1); border: 1px dashed rgba(255, 214, 110, 0.55); font-size: 0.95em; }
 .rappel code { color: var(--or); white-space: nowrap; }
+/* (sur un petit téléphone, « 128 · 64 · 32 · 16 · 8 · 4 · 2 · 1 » ne tient pas sur une ligne : il passe à la ligne) */
+@media (max-width: 370px) { .rappel code { white-space: normal; } }
 /* Le tableau ASCII affiché au mur du Bureau du Courrier (jour 2) */
 .table-ascii {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)); gap: 0.3rem; margin: 0.6rem auto 0.9rem; max-width: 640px;
@@ -1272,6 +1280,31 @@ pre.code .mot { color: #ff9f6b; font-weight: 700; }
   .code-deplacable .ligne-code code { font-size: 0.8rem; }
   .code-deplacable .boutons-ligne { flex-direction: column; gap: 0.2rem; }
   .code-deplacable .btn-ligne { width: 1.8rem; height: 1.45rem; }
+}
+/* On fait glisser une ligne à sa place : à la souris par toute la ligne, au doigt par sa poignée ☰
+   (sur un écran tactile, la poignée remplace ▲ ▼, gardés pour les lecteurs d'écran) */
+.poignee-ligne { display: none; }
+.code-deplacable .ligne-code[data-o] { transition: transform 0.15s ease; }
+.code-deplacable .ligne-code.en-main {
+  position: relative; z-index: 2; transition: none; cursor: grabbing;
+  background: rgba(245, 197, 66, 0.22); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(245, 197, 66, 0.7);
+}
+@media (pointer: fine) { .code-deplacable .ligne-code.deplacable { cursor: grab; user-select: none; -webkit-user-select: none; } }
+@media (pointer: coarse) {
+  .code-deplacable .boutons-ligne { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .poignee-ligne {
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: auto; width: 2.2rem; height: 1.9rem;
+    border-radius: 8px; border: 1px solid rgba(245, 197, 66, 0.55); background: rgba(245, 197, 66, 0.12); color: var(--or); font-size: 1rem;
+    touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+  }
+}
+@media (pointer: coarse) and (max-width: 360px) { .poignee-ligne { width: 1.8rem; } }
+@media (prefers-reduced-motion: reduce) { .code-deplacable .ligne-code[data-o] { transition: none; } }
+/* (et sur un très petit téléphone, en anglais : « total = total + weights[i] » est plus long) */
+@media (max-width: 360px) {
+  .code-deplacable .ligne-code { gap: 0.35rem; padding: 0.3rem 0.35rem; }
+  .code-deplacable .ligne-code .numero { min-width: 1rem; }
+  .code-deplacable .ligne-code code { font-size: 0.74rem; }
 }
 .btn-ligne { font: inherit; font-size: 0.8rem; width: 2rem; height: 1.8rem; border-radius: 6px; border: 1px solid var(--bord); background: rgba(255, 255, 255, 0.08); color: var(--or); cursor: pointer; }
 .btn-ligne:hover:not(:disabled) { background: rgba(245, 197, 66, 0.25); }
@@ -2038,7 +2071,7 @@ body.vitrine-ouverte .btn-son-flottant { display: none; }
    deviner à travers lui. Seuls transform et opacity bougent ; les grandes zones animées
    ont leur calque.
    ========================================================= */
-.modale.cinema-actif { display: block; padding: 0; background: #02060f; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.modale.cinema-actif { display: block; padding: 0; background: #02060f; backdrop-filter: none; -webkit-backdrop-filter: none; overflow-x: hidden; } /* (la lettre penchée dépasse d'1 px : sur téléphone, elle glissait de côté) */
 .modale.cinema-actif .fenetre {
   position: relative; z-index: 1; max-width: 640px; margin: 0 auto; padding: 1.4rem 0 2rem;
   background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; animation: none;
@@ -2064,9 +2097,21 @@ body.vitrine-ouverte .btn-son-flottant { display: none; }
   .modale.cinema-actif .fenetre { padding-top: 3.4rem; } /* (la place du bouton ✕) */
   .modale.cinema-actif .corps-jour { padding: 0.8rem 0.6rem 1.5rem; }
 }
-/* Sur un écran large (ordinateur, tablette à l'horizontale) : l'histoire se joue À GAUCHE et la lettre
-   s'écrit À DROITE, côte à côte. Sur un téléphone, il n'y a pas la place : le décor reste derrière. */
-@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+/* Écran en hauteur (téléphone, tablette debout) : l'écran se partage, l'histoire se joue EN HAUT et la
+   lettre s'écrit EN BAS, chacune dans sa partie. Le décor garde à peu près les proportions des vidéos
+   (16/9) sans dépasser 42 % de la hauteur ; la lettre défile toute seule dans le reste. */
+@media (max-aspect-ratio: 999/1000) { /* (un écran carré pile garde la mise en page côte à côte) */
+  .modale.cinema-actif { --haut-cinema: var(--haut-cinema-aligne, min(42svh, 62vw)); top: var(--haut-cinema); } /* (arrondie au pixel de l'écran par app.js) */
+  .modale.cinema-actif .cinema { bottom: auto; height: var(--haut-cinema); }
+  /* le bas du décor se fond dans la nuit, du côté de la lettre */
+  .modale.cinema-actif .cin-bord { background: linear-gradient(180deg, rgba(2, 6, 15, 0) 80%, #02060f 100%), radial-gradient(ellipse 85% 80% at 50% 50%, rgba(2, 6, 15, 0) 60%, rgba(2, 6, 15, 0.45) 100%); }
+  .modale.cinema-actif .fenetre { padding-top: 0.4rem; } /* (le bouton ✕ est sur le décor) */
+  .modale.cinema-actif .fermer { top: 0.6rem; }
+  .modale.cinema-actif .lettre-pole-nord { background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(120, 70, 20, 0.2) 100%), linear-gradient(180deg, #f9f0d9, #ecd9ad); }
+}
+/* Écran plus large que haut (ordinateur, tablette ou téléphone à l'horizontale) : l'histoire se joue
+   À GAUCHE et la lettre s'écrit À DROITE, côte à côte. */
+@media (min-width: 560px) and (min-aspect-ratio: 1/1) {
   .modale.cinema-actif { --col-lettre: clamp(430px, 43vw, 640px); --marge-lettre: clamp(14px, 2.2vw, 40px); }
   .modale.cinema-actif .cinema { right: calc(var(--col-lettre) + 2 * var(--marge-lettre)); }
   /* le bord droit du décor se fond dans la nuit, du côté de la lettre */
@@ -2075,6 +2120,12 @@ body.vitrine-ouverte .btn-son-flottant { display: none; }
   /* plus rien derrière le parchemin : il redevient opaque */
   .modale.cinema-actif .lettre-pole-nord { background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(120, 70, 20, 0.2) 100%), linear-gradient(180deg, #f9f0d9, #ecd9ad); }
   .modale.cinema-actif .fermer { right: calc(var(--marge-lettre) + 12px); }
+}
+/* (téléphone à l'horizontale : la lettre prend la moitié de l'écran, avec un peu moins de marges) */
+@media (min-width: 560px) and (max-width: 899px) and (min-aspect-ratio: 1/1) {
+  .modale.cinema-actif { --col-lettre: clamp(280px, 48vw, 430px); --marge-lettre: 10px; }
+  .modale.cinema-actif .fenetre { padding-top: 2.9rem; }
+  .modale.cinema-actif .lettre-pole-nord { padding: 1.1rem 1rem 1.1rem; font-size: 0.95rem; }
 }
 
 /* Les illustrations du titre (Kryos, le chalet gelé) réutilisées dans une boîte à leurs proportions */
@@ -2723,7 +2774,15 @@ body.dans-le-chalet .pied { background: #070403; }
 .tentatives-defi.compte .tentatives-nombre { animation: tentative-compte 0.45s ease-out; }
 @keyframes tentative-compte { 40% { transform: scale(1.45); color: #ffb3bd; } }
 .tentatives-defi.vaincu { opacity: 0.6; }
-@media (max-width: 480px) { .tentatives-nombre { font-size: 1.05rem; } }
+/* Petit écran : un compteur discret, en petit texte. Collé en haut quand on fait défiler (classe « colle »),
+   il se décale pour tomber pile entre « 🏡 Chalet » (à gauche) et le bouton du son (à droite). */
+@media (max-width: 480px) {
+  .tentatives-defi { gap: 0.3rem; padding: 0.2rem 0.7rem 0.2rem 0.55rem; font-size: 0.78rem; top: 0.55rem; transition: translate 0.25s ease; }
+  .tentatives-icone { font-size: 0.85rem; }
+  .tentatives-nombre { font-size: 0.95rem; }
+  .tentatives-defi.colle { translate: 1.3rem 0; }
+}
+@media (max-width: 480px) and (prefers-reduced-motion: reduce) { .tentatives-defi { transition: none; } }
 .liste-indices + .btn.propose, .btn.propose { animation: indice-propose 0.8s ease-in-out 5; border-color: var(--or); }
 @keyframes indice-propose { 50% { transform: scale(1.06); box-shadow: 0 0 18px rgba(255, 214, 110, 0.7); } }
 .tentatives-victoire { display: inline-block; margin-right: 0.4rem; padding: 0.1em 0.6em; border-radius: 999px; background: rgba(255, 255, 255, 0.15); font-weight: 700; }
@@ -2790,6 +2849,8 @@ body.dans-le-chalet .pied { background: #070403; }
 .faisceau-projection i { position: absolute; bottom: 0; width: 3px; height: 3px; border-radius: 50%; background: #fff6d0; opacity: 0; animation: poussiere-faisceau 6s linear infinite; }
 @keyframes poussiere-faisceau { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 0.8; } 100% { opacity: 0; transform: translate(12px, -48px); } }
 @media (max-width: 560px) { .diapo-nav { font-size: 0.8rem; padding: 0.35em 0.7em; } .diapos { min-height: 9rem; } }
+/* (tout petit écran : les points et « Diapo 1 / 6 » passent au-dessus des deux boutons, sinon « Suivante ▶ » sortait de l'écran) */
+@media (max-width: 360px) { .diapo-pied { flex-wrap: wrap; row-gap: 0.45rem; } .diapo-milieu { order: -1; flex-basis: 100%; } }
 
 /* =========================================================
    La scène de chaque énigme (public/js/scenes.js) : un grand fond IMMOBILE, et de petits calques
@@ -3080,3 +3141,94 @@ html.econome #sapin .halo-sapin { animation: none; opacity: 0.8; }
    la tempête de Kryos, courte, reste) */
 html.econome .neige-lettre .douce { display: none; }
 html.econome .lettre-pole-nord::after { animation: none; } /* (la lueur de la bougie couvre toute la lettre) */
+
+/* =========================================================
+   Chaque taille d'écran. Sur un téléphone : des boutons, des titres et des champs à sa mesure (pas de
+   bouton géant sur un petit écran). Sur un écran tactile : les petits boutons se touchent facilement,
+   grâce à une zone invisible autour (ils ne grossissent pas à l'œil). Sur un très grand écran : tout
+   grandit un peu, au lieu de flotter, minuscule, au milieu.
+   ========================================================= */
+/* Les titres qui passent sur deux lignes se coupent en deux moitiés égales (et pas « qui es- / tu ? ») */
+.titre-carnet, .bandeau-jour h2, .titre-defi, .titre-projection, .vitrine-message { text-wrap: balance; }
+@media (max-width: 480px) {
+  .btn-geant { font-size: 1rem; padding: 0.7em 1.35em; }
+  .ecran-titre .btn-geant { white-space: nowrap; }
+  .etape-compte .titre-carnet { font-size: 1.25rem; }
+  .champ-nom { font-size: 1.12rem; padding: 0.42em 0.7em; }
+  .jour.intro .bandeau-jour { height: 150px; }
+  .jour.intro .bandeau-jour h2 { font-size: 1.5rem; max-width: none; }
+}
+/* Téléphone : la lettre se tient droite (très haute, penchée de 0,6°, son haut touchait un bord de l'écran) */
+/* (et sans aucune transformation au repos : une lettre transformée, très haute, est dessinée en morceaux par
+   le navigateur, et des raccords d'un pixel apparaissaient en fines lignes ; isolation garde le givre et la
+   lueur de la bougie, en z-index négatif, au-dessus du parchemin) */
+@media (max-width: 700px) { .lettre-pole-nord { --penche: 0deg; transform: none; isolation: isolate; } }
+@media (min-width: 560px) and (max-width: 899px) and (min-aspect-ratio: 1/1) { .modale.cinema-actif .lettre-pole-nord { --penche: 0deg; transform: none; isolation: isolate; } }
+/* Le nom de la pièce : sur un petit écran, il prend toute la largeur (« L'Observatoire », un seul long mot,
+   dépassait de ses 75 % à 280 px) */
+.bandeau-jour h2 { overflow-wrap: break-word; }
+@media (max-width: 480px) { .modale.piece-ouverte .bandeau-jour h2 { max-width: none; } }
+@media (max-width: 380px) {
+  /* « 🎄 Première visite » et « 🔑 J'ai déjà un compte » ne tiennent plus côte à côte : l'un sous l'autre */
+  .onglets { flex-direction: column; align-items: stretch; width: 100%; border-radius: 18px; }
+  .onglet { white-space: nowrap; }
+  .modale:not(.piece-ouverte):not(.cinema-actif) { padding: 1rem 0.5rem; }
+}
+/* La Kère et sa bulle. Dans les défis, la Kère fait 128 px (Kryos 150) : sur un téléphone, côte à côte,
+   il ne restait à la bulle que 70 px, un mot par ligne et des mots qui débordaient. En dessous de 420 px,
+   la Kère passe AU-DESSUS de sa bulle (qui prend toute la largeur) ; jusqu'à 560 px, elle rapetisse. */
+.givrin-bulle { overflow-wrap: break-word; }
+@media (max-width: 560px) {
+  .defi .givrin-carte { padding: 0.7rem 0.9rem; gap: 0.8rem; }
+  .defi .givrin-avatar { width: 96px; height: 96px; }
+  .defi .givrin-carte.boss .givrin-avatar { width: 110px; height: 110px; }
+  .defi .givrin-bulle { font-size: 1rem; }
+}
+@media (max-width: 420px) {
+  .defi .givrin-carte, .defi .givrin-chasse { flex-direction: column; align-items: stretch; gap: 0.3rem; text-align: center; }
+  .defi .givrin-avatar, .defi .givrin-carte.boss .givrin-avatar { align-self: center; width: 88px; height: 88px; }
+  .defi .givrin-carte.boss .givrin-avatar { width: 100px; height: 100px; }
+  .defi .givrin-bulle { margin: 0.6rem 0 0; text-align: left; }
+  .defi .givrin-bulle::before { left: 50%; top: -8px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: rgba(240, 248, 255, 0.94); }
+}
+/* Écran tactile : une zone invisible agrandit les petits boutons sous le doigt */
+@media (pointer: coarse) {
+  .voir-mdp::after, .btn-deconnexion::after, .passer-cours::after, .revoir-lettre::after, .btn-langue::after, .morceau-lien::after { content: ""; position: absolute; inset: -9px -6px; }
+  .morceau-lien::after { inset: -8px -1px; } /* (les morceaux d'un lien se touchent presque : on n'agrandit qu'en hauteur) */
+  .btn-deconnexion, .passer-cours, .revoir-lettre, .hud .btn-langue, .morceau-lien { position: relative; } /* (celui de l'écran titre est déjà placé en absolu) */
+}
+/* Dans une pièce, sur un petit écran : en faisant défiler, un voile sombre passe derrière « 🏡 Chalet »,
+   le compteur et le son, pour que le texte ne se faufile plus entre eux (classe « defilee », app.js) */
+@media (max-width: 760px) {
+  .modale.piece-ouverte.defilee::before {
+    content: ""; position: fixed; top: 0; left: 0; right: 0; height: 3.2rem; z-index: 4; pointer-events: none;
+    background: linear-gradient(180deg, rgba(5, 13, 26, 0.97) 55%, rgba(5, 13, 26, 0));
+  }
+}
+/* Très grand écran (27 pouces et plus, sans zoom) : tout grandit d'un huitième, puis d'un quart */
+@media (min-width: 1800px) and (min-height: 1100px) {
+  html { font-size: 18px; }
+  body { font-size: 19px; }
+  .scene { grid-template-columns: minmax(320px, 1035px) minmax(220px, 372px); }
+  .fenetre { max-width: 990px; }
+  .titre-contenu { max-width: 880px; }
+  .illustration-titre { width: min(675px, 100%); }
+  .signature-lutin { max-width: 472px; }
+  .modale.piece-ouverte .bandeau-jour { height: min(48vh, 495px); }
+  .modale.piece-ouverte .corps-jour { max-width: 1012px; }
+  .modale.piece-ouverte .bandeau-texte { padding-left: max(1.6rem, calc((100% - 1012px) / 2)); padding-right: max(1.6rem, calc((100% - 1012px) / 2)); }
+  .modale.cinema-actif { --col-lettre: clamp(430px, 43vw, 720px); }
+}
+@media (min-width: 2300px) and (min-height: 1300px) {
+  html { font-size: 20px; }
+  body { font-size: 21px; }
+  .scene { grid-template-columns: minmax(320px, 1150px) minmax(220px, 412px); }
+  .fenetre { max-width: 1100px; }
+  .titre-contenu { max-width: 975px; }
+  .illustration-titre { width: min(750px, 100%); }
+  .signature-lutin { max-width: 525px; }
+  .modale.piece-ouverte .bandeau-jour { height: min(48vh, 550px); }
+  .modale.piece-ouverte .corps-jour { max-width: 1125px; }
+  .modale.piece-ouverte .bandeau-texte { padding-left: max(1.6rem, calc((100% - 1125px) / 2)); padding-right: max(1.6rem, calc((100% - 1125px) / 2)); }
+  .modale.cinema-actif { --col-lettre: clamp(430px, 43vw, 800px); }
+}

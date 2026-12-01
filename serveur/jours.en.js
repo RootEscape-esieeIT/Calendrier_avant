@@ -994,7 +994,7 @@ ORDER BY price DESC LIMIT 1</pre>
 </ul>
 <p>The best way to find a bug: <b>play the computer</b>. Follow the program line by line, writing down on paper what each box holds after each line.</p>`,
   enigme: `<p>The robot must add up the weights of the gifts to load onto the sleigh, and warn if they go over 20 kg. There are 5 gifts (4, 1, 5, 2 and 3 kg): the total should be <b>15 kg</b>… but the robot displays <b>3</b>!</p>
-<p><b>Run the robot</b> to see what it does, round by round. Find the line that's in the wrong place, move it with <b>▲ ▼</b>, then run the robot again: it must display 15!</p>
+<p><b>Run the robot</b> to see what it does, round by round. Find the line that's in the wrong place, <b>drag it</b> to its right place, then run the robot again: it must display 15!</p>
 <div class="rappel">📌 A line placed under “for” is <b>indented</b>: it's done again in every round. Above it, it's only done once. Running the original program is free; every <b>modified</b> program you run counts as one attempt.</div>`,
   // The “total” lines can be moved; BOUCLE = the “for” line. At the start, both are inside the loop (the bug).
   widget: W.debogage({

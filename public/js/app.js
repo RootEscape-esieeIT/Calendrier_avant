@@ -763,6 +763,7 @@
     modale.hidden = false;
     document.body.classList.add('modale-ouverte');
     modale.scrollTop = 0;
+    modale.classList.remove('defilee');
     setTimeout(() => modale.querySelector('.fermer').focus({ preventScroll: true }), 30);
     if (!options.piece) { enigmeEnCours = false; coursEnCours = false; }
     majMusique();
@@ -906,6 +907,17 @@
     const nbTentatives = h('b', { class: 'tentatives-nombre' }, String(tentatives));
     const compteurTentatives = h('div', { class: 'tentatives-defi', role: 'status', 'aria-live': 'polite' },
       h('span', { class: 'tentatives-icone', 'aria-hidden': 'true' }, '🎯'), h('span', {}, t('Tentatives :')), nbTentatives);
+    // Quand on fait défiler la pièce, le compteur reste collé en haut : sur un petit écran, il se glisse
+    // alors entre « 🏡 Chalet » et le bouton du son (classe « colle », voir le CSS).
+    const sentinelleTentatives = h('div', { class: 'sentinelle-tentatives', 'aria-hidden': 'true' });
+    if (window.IntersectionObserver) {
+      const obs = new IntersectionObserver(([e]) => {
+        if (!sentinelleTentatives.isConnected) { obs.disconnect(); return; }
+        const visible = e.boundingClientRect.width > 0; // (défi caché pendant le petit cours)
+        compteurTentatives.classList.toggle('colle', visible && !e.isIntersecting && e.boundingClientRect.top < e.rootBounds.top);
+      }, { root: $('#modale'), rootMargin: '-12px 0px 0px 0px' });
+      obs.observe(sentinelleTentatives);
+    }
     function majTentatives(nb, reussi) {
       if (typeof nb !== 'number' || nb <= tentatives) return;
       tentatives = nb;
@@ -1211,7 +1223,7 @@
     }).join('');
     if (carteGivrin) carteGivrin.querySelector('.givrin-avatar').insertAdjacentHTML('beforeend', `<span class="eclats-entree">${eclatsEntree}</span>`);
     const defi = h('section', { class: 'defi' },
-      J.resolu ? null : compteurTentatives,
+      J.resolu ? null : [sentinelleTentatives, compteurTentatives],
       carteGivrin,
       titreDefi,
       h('section', { class: 'histoire', html: J.histoire }),
@@ -1626,10 +1638,10 @@
     function suivreEnDouceur(y) {
       if (!suivre) return;
       if (defilement === null || Math.abs(modale.scrollTop - defilement) > 3) defilement = modale.scrollTop;
-      const cible = repere + y - innerHeight * 0.58;
+      const cible = repere + y - modale.clientHeight * 0.58; // (sur téléphone, la lettre n'a que le bas de l'écran)
       if (cible <= defilement + 1) return;
       defilement += (cible - defilement) * 0.07;
-      modale.scrollTop = defilement;
+      modale.scrollTop = Math.round(defilement * devicePixelRatio) / devicePixelRatio; // (pile sur un pixel de l'écran : entre deux, des raccords d'un pixel pouvaient apparaître en fines lignes)
     }
     const douce = (t) => t * t * (3 - 2 * t);
 
@@ -2283,6 +2295,19 @@
 
     $('#btn-histoire').addEventListener('click', () => ouvrirIntro());
     $('#btn-fragments').addEventListener('click', ouvrirFragments);
+    // Écran partagé (téléphone debout) : la hauteur du décor, et donc le haut de la zone de la lettre, tombe pile
+    // sur un pixel de l'écran. Une hauteur à virgule (62 % de 360 px = 223,2 px) plaçait la lettre entre deux
+    // pixels, et certains navigateurs la dessinaient alors avec de fines lignes en travers.
+    const sondeDecor = h('div', { 'aria-hidden': 'true', style: 'position:fixed;left:0;top:0;width:0;height:min(42svh,62vw);visibility:hidden;pointer-events:none' });
+    document.body.append(sondeDecor);
+    const alignerDecor = () => {
+      const brut = sondeDecor.getBoundingClientRect().height, d = devicePixelRatio || 1;
+      if (brut > 0) document.documentElement.style.setProperty('--haut-cinema-aligne', (Math.round(brut * d) / d) + 'px');
+    };
+    alignerDecor();
+    window.addEventListener('resize', alignerDecor);
+    // En faisant défiler une pièce (petit écran), un voile sombre passe derrière les boutons du haut (CSS : .defilee)
+    $('#modale').addEventListener('scroll', (e) => { e.currentTarget.classList.toggle('defilee', e.currentTarget.scrollTop > 40); }, { passive: true });
     $('#btn-reinitialiser').addEventListener('click', async () => {
       if (!window.confirm(t('Mode test : effacer ta progression sur le serveur ?'))) return;
       try { await appel('POST', '/api/reinitialiser'); await rafraichir(); toast(t('🧹 Progression effacée.')); }

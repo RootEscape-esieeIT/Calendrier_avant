@@ -1057,7 +1057,7 @@ ORDER BY prix DESC LIMIT 1</pre>
 </ul>
 <p>La meilleure méthode pour trouver un bug : <b>jouer l'ordinateur</b>. Suis le programme ligne par ligne, en notant sur un papier ce que contient chaque boîte après chaque ligne.</p>`,
   enigme: `<p>Le robot doit additionner les poids des cadeaux à charger dans le traîneau, et prévenir s'ils dépassent 20 kg. Il y a 5 cadeaux (4, 1, 5, 2 et 3 kg) : le total devrait faire <b>15 kg</b>… mais le robot affiche <b>3</b> !</p>
-<p><b>Lance le robot</b> pour voir ce qu'il fait, tour par tour. Trouve la ligne qui n'est pas au bon endroit, déplace-la avec <b>▲ ▼</b>, puis relance le robot : il doit afficher 15 !</p>
+<p><b>Lance le robot</b> pour voir ce qu'il fait, tour par tour. Trouve la ligne qui n'est pas au bon endroit, <b>fais-la glisser</b> à sa bonne place, puis relance le robot : il doit afficher 15 !</p>
 <div class="rappel">📌 Une ligne placée sous « pour » est <b>décalée</b> : elle est refaite à chaque tour. Au-dessus, elle n'est faite qu'une fois. Lancer le programme d'origine est gratuit ; chaque programme <b>modifié</b> que tu lances compte comme une tentative.</div>`,
   // Les lignes « total » se déplacent ; BOUCLE = la ligne « pour ». Au départ, les deux sont dans la boucle (le bug).
   widget: W.debogage({

@@ -550,7 +550,8 @@
 
   /* ---------- Jour 18 : le débogage ----------
      On CORRIGE le bug au lieu de cliquer sur la ligne fautive (en cliquant, on finissait par tomber dessus
-     au hasard : retour de l'utilisateur, 2026-11-28). Les deux lignes « total » se déplacent avec ▲ ▼ ;
+     au hasard : retour de l'utilisateur, 2026-11-28). Les deux lignes « total » se font glisser à leur place
+     (au doigt par leur poignée ☰, à la souris par toute la ligne) ou se déplacent avec ▲ ▼ (clavier) ;
      au-dessus de la ligne « pour », une ligne n'est faite qu'une fois, en dessous elle est dans la boucle.
      « Lancer le robot » montre ce qu'il fait tour par tour (gratuit pour le programme d'origine) ;
      un programme modifié part au serveur et compte comme une tentative. */
@@ -573,7 +574,8 @@
         bas.disabled = fini || k === ordre.length - 1;
         haut.addEventListener('click', () => deplacer(k, -1));
         bas.addEventListener('click', () => deplacer(k, 1));
-        l.append(h('span', { class: 'boutons-ligne' }, haut, bas));
+        l.append(h('span', { class: 'boutons-ligne' }, haut, bas), h('span', { class: 'poignee-ligne', 'aria-hidden': 'true' }, '☰'));
+        l.addEventListener('pointerdown', (e) => attraper(e, l, k));
       }
       return l;
     };
@@ -582,13 +584,58 @@
       let n = 1;
       bloc.append(ligne(n++, cfg.lignes.debut));
       const b = ordre.indexOf('BOUCLE');
-      ordre.forEach((op, k) => bloc.append(op === 'BOUCLE' ? ligne(n++, cfg.lignes.boucle) : ligne(n++, (k > b ? '    ' : '') + texte[op], k)));
+      ordre.forEach((op, k) => {
+        const l = op === 'BOUCLE' ? ligne(n++, cfg.lignes.boucle) : ligne(n++, (k > b ? '    ' : '') + texte[op], k);
+        l.dataset.o = k; // (les lignes entre lesquelles on peut glisser)
+        bloc.append(l);
+      });
       cfg.lignes.fin.forEach(l => bloc.append(ligne(n++, l)));
     }
     function deplacer(k, d) {
       [ordre[k], ordre[k + d]] = [ordre[k + d], ordre[k]];
       trace.innerHTML = '';
       rendre();
+    }
+    // Faire glisser une ligne à sa place : au doigt, on l'attrape par sa poignée ☰ (ailleurs, le doigt fait
+    // défiler la page) ; à la souris, par toute la ligne. Les autres lignes s'écartent pour lui laisser la place.
+    function attraper(e, l, k) {
+      if (fini || e.target.closest('.btn-ligne')) return;
+      if (e.pointerType === 'mouse' ? e.button !== 0 : !e.target.closest('.poignee-ligne')) return;
+      e.preventDefault();
+      const lignes = [...bloc.querySelectorAll('.ligne-code[data-o]')];
+      const boites = lignes.map(x => x.getBoundingClientRect());
+      const hauteur = boites[k].height;
+      const y0 = e.clientY;
+      let cible = k;
+      l.classList.add('en-main');
+      try { l.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) { /* rien */ }
+      const bouger = (ev) => {
+        // (la ligne ne sort pas du morceau de programme où l'on peut la ranger, à une demi-ligne près
+        // pour pouvoir la poser tout en haut ou tout en bas)
+        const dy = Math.max(boites[0].top - boites[k].top - hauteur / 2, Math.min(boites[boites.length - 1].bottom - boites[k].bottom + hauteur / 2, ev.clientY - y0));
+        l.style.transform = `translateY(${dy}px)`;
+        const milieu = boites[k].top + hauteur / 2 + dy;
+        let c = 0;
+        boites.forEach((r, i) => { if (i !== k && r.top + r.height / 2 < milieu) c++; });
+        if (c === cible) return;
+        cible = c;
+        lignes.forEach((x, i) => {
+          if (i === k) return;
+          const decale = (k < cible && i > k && i <= cible) ? -hauteur : (k > cible && i >= cible && i < k) ? hauteur : 0;
+          x.style.transform = decale ? `translateY(${decale}px)` : '';
+        });
+      };
+      const lacher = () => {
+        l.removeEventListener('pointermove', bouger);
+        l.removeEventListener('pointerup', lacher);
+        l.removeEventListener('pointercancel', lacher);
+        if (cible !== k) { const [op] = ordre.splice(k, 1); ordre.splice(cible, 0, op); trace.innerHTML = ''; }
+        rendre(); // (tout se remet à plat : la ligne à sa nouvelle place, avec la bonne indentation)
+      };
+      l.addEventListener('pointermove', bouger);
+      l.addEventListener('pointerup', lacher);
+      l.addEventListener('pointercancel', lacher);
     }
     // Le tableau : ce que fait le robot, et ce que vaut total après chaque ligne
     function montrer(x) {
